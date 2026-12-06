@@ -96,7 +96,14 @@ h2,
 h3,
 h4,
 h5,
-h6,
+h6 {
+  margin: 0;
+  /* Long Russian words (e.g. «Восстановление») must never widen the layout
+     or overlap neighbouring blocks on narrow screens. */
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
 p,
 figure,
 blockquote,
@@ -150,6 +157,9 @@ h2 {
   font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1.08;
+  /* «anywhere» (unlike break-word) also shrinks the min-content width, so a
+     single long word cannot stretch a grid column past the screen. */
+  overflow-wrap: anywhere;
 }
 
 h1 {

@@ -236,6 +236,7 @@ const jsonLd = [faqSchema(faq)];
   .hero-copy {
     display: grid;
     justify-items: start;
+    min-width: 0;
   }
 
   .hero-kicker {
@@ -262,9 +263,10 @@ const jsonLd = [faqSchema(faq)];
   }
 
   .hero h1 {
-    max-width: 15ch;
+    max-width: 18ch;
     margin-bottom: 22px;
     font-size: clamp(2.25rem, 5.3vw, 4.1rem);
+    overflow-wrap: anywhere;
   }
 
   .hero-accent {
@@ -272,8 +274,10 @@ const jsonLd = [faqSchema(faq)];
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-    /* Keep the highlighted phrase on one line so the gradient never splits. */
-    white-space: nowrap;
+    /* Let the highlight wrap with the heading instead of overflowing into
+       the illustration on narrow desktops and phones. */
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
   }
 
   .hero-sub {
@@ -315,6 +319,7 @@ const jsonLd = [faqSchema(faq)];
   .hero-visual {
     width: 100%;
     max-width: 560px;
+    min-width: 0;
     margin-left: auto;
   }
 
@@ -519,7 +524,7 @@ const jsonLd = [faqSchema(faq)];
     }
 
     .hero h1 {
-      max-width: 14ch;
+      max-width: 16ch;
     }
 
     .catalog-grid {
