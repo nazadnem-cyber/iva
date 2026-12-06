@@ -12,7 +12,7 @@ import ServiceCard from '../components/ServiceCard.astro';
 import Steps from '../components/Steps.astro';
 import WhyUs from '../components/WhyUs.astro';
 import site from '../data/site.json';
-import { directions, services } from '../data/services';
+import { audiences, directions, services } from '../data/services';
 import { faq } from '../data/faq';
 import { faqSchema } from '../lib/schema';
 
@@ -24,8 +24,8 @@ const jsonLd = [faqSchema(faq)];
 ---
 
 <BaseLayout
-  title="ИТ-поддержка, сайты и реклама для малого бизнеса — IVA"
-  description="Техподдержка, сайты и реклама, SMM, фирменный стиль и мерч для магазинов, кафе и локальных брендов. Удалённо по всей России, ответ за 15 минут, работа по договору."
+  title="Компьютерная помощь, сайты и реклама — для бизнеса и частных клиентов | IVA"
+  description="Компьютерная помощь на дому и в офисе, настройка Wi-Fi, восстановление данных, сайты, реклама, соцсети и дизайн. Екатеринбург и Свердловская область — выезд, остальная Россия — удалённо. Ответ за 15 минут."
   jsonLd={jsonLd}
 >
   <section class="hero">
@@ -39,15 +39,15 @@ const jsonLd = [faqSchema(faq)];
       <div class="hero-copy">
         <p class="hero-kicker hero-anim">
           <span class="kicker-dot"></span>
-          ИП · удалённо по всей России
+          Екатеринбург и область · удалённо по России
         </p>
 
         <h1 class="hero-anim">
-          ИТ, маркетинг и дизайн <span class="hero-accent">под ключ</span> для&nbsp;вашего бизнеса
+          Техника, сайт и бренд — <span class="hero-accent">для бизнеса и&nbsp;для&nbsp;себя</span>
         </h1>
 
         <p class="hero-sub hero-anim">
-          Настроим технику, приведём клиентов из интернета и сделаем так, чтобы бренд выглядел дорого. Отвечаем в течение 15 минут и берём задачу в работу без долгих согласований.
+          Починим компьютер на дому, настроим Wi-Fi и восстановим данные. Соберём сайт, рекламу и фирменный стиль для компании или эксперта. Одна команда — и для частных задач, и для бизнеса.
         </p>
 
         <div class="hero-actions hero-anim">
@@ -64,12 +64,47 @@ const jsonLd = [faqSchema(faq)];
         <ul class="hero-trust hero-anim" role="list">
           <li><Icon name="clock" size={17} /> Ответ за 15 минут</li>
           <li><Icon name="shield" size={17} /> Работаем по договору</li>
-          <li><Icon name="map-pin" size={17} /> Удалённо по всей РФ</li>
+          <li><Icon name="map-pin" size={17} /> Выезд по Екатеринбургу</li>
         </ul>
       </div>
 
       <div class="hero-visual hero-anim">
         <HeroArt />
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight audience-section" aria-labelledby="audience-title">
+    <div class="container">
+      <div class="audience-head" data-reveal>
+        <p class="eyebrow eyebrow--design">С чего начать</p>
+        <h2 id="audience-title">Выберите, кто вы — и мы покажем своё</h2>
+      </div>
+
+      <div class="audience-grid">
+        {
+          audiences.map((audience, index) => (
+            <a
+              class:list={['audience-card', `audience-card--${audience.id}`]}
+              href={`${import.meta.env.BASE_URL}${audience.href.replace(/^\//, '')}`}
+              style={`--reveal-delay: ${index * 80}ms;`}
+              data-reveal
+            >
+              <span class="audience-icon">
+                <Icon name={audience.id === 'business' ? 'briefcase' : 'home'} size={24} />
+              </span>
+              <div class="audience-body">
+                <p class="audience-label">{audience.label}</p>
+                <h3>{audience.title}</h3>
+                <p>{audience.description}</p>
+              </div>
+              <span class="audience-cta">
+                Смотреть услуги
+                <Icon name="arrow-right" size={18} />
+              </span>
+            </a>
+          ))
+        }
       </div>
     </div>
   </section>
@@ -94,7 +129,7 @@ const jsonLd = [faqSchema(faq)];
       <SectionHead
         eyebrow="Каталог услуг"
         title="От ремонта принтера до сборки бренда"
-        text="18 услуг для магазинов, офисов, кафе и локальных брендов. Начните с одной задачи — остальное подключим, когда будете готовы."
+        text={`${services.length} услуги для частных клиентов, магазинов, офисов и локальных брендов. Начните с одной задачи — остальное подключим, когда будете готовы.`}
       />
 
       <div class="catalog-grid">
@@ -120,7 +155,7 @@ const jsonLd = [faqSchema(faq)];
       <div class="news-head" data-reveal>
         <div>
           <p class="eyebrow eyebrow--design">Новости и заметки</p>
-          <h2>Полезное для тех, кто делает бизнес руками</h2>
+          <h2>Полезное для тех, кто делает — руками и головой</h2>
         </div>
         <a class="btn btn--secondary btn--sm" href={`${import.meta.env.BASE_URL}news/`}>
           Все новости
@@ -331,6 +366,133 @@ const jsonLd = [faqSchema(faq)];
     align-items: stretch;
   }
 
+  .audience-head {
+    display: grid;
+    gap: 6px;
+    margin-bottom: clamp(22px, 3.4vw, 34px);
+  }
+
+  .audience-head h2 {
+    max-width: 28ch;
+  }
+
+  .audience-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .audience-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 6px 16px;
+    padding: clamp(22px, 3vw, 30px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-xs);
+    text-decoration: none;
+    transition:
+      transform 0.35s var(--ease),
+      border-color 0.35s var(--ease),
+      box-shadow 0.35s var(--ease);
+  }
+
+  .audience-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .audience-card--business {
+    background:
+      radial-gradient(360px 220px at 100% 0%, var(--it-soft), transparent 72%),
+      var(--surface);
+  }
+
+  .audience-card--business:hover {
+    border-color: color-mix(in srgb, var(--it) 34%, var(--line));
+  }
+
+  .audience-card--private {
+    background:
+      radial-gradient(360px 220px at 100% 0%, var(--design-soft), transparent 72%),
+      var(--surface);
+  }
+
+  .audience-card--private:hover {
+    border-color: color-mix(in srgb, var(--design) 34%, var(--line));
+  }
+
+  .audience-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 50px;
+    height: 50px;
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.72);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .audience-card--business .audience-icon {
+    color: var(--it);
+  }
+
+  .audience-card--private .audience-icon {
+    color: var(--design);
+  }
+
+  .audience-body {
+    display: grid;
+    gap: 7px;
+  }
+
+  .audience-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .audience-card--business .audience-label {
+    color: var(--it);
+  }
+
+  .audience-card--private .audience-label {
+    color: var(--design);
+  }
+
+  .audience-body h3 {
+    font-size: clamp(1.15rem, 1.9vw, 1.4rem);
+    line-height: 1.25;
+  }
+
+  .audience-body p:not(.audience-label) {
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+
+  .audience-cta {
+    grid-column: 1 / -1;
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 12px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(231, 224, 210, 0.9);
+    font-size: 0.85rem;
+    font-weight: 600;
+  }
+
+  .audience-card--business .audience-cta {
+    color: var(--it);
+  }
+
+  .audience-card--private .audience-cta {
+    color: var(--design);
+  }
+
   @keyframes hero-in {
     from {
       opacity: 0;
@@ -377,6 +539,10 @@ const jsonLd = [faqSchema(faq)];
 
     .hero h1 {
       max-width: 17ch;
+    }
+
+    .audience-grid {
+      grid-template-columns: 1fr;
     }
 
     .news-head {

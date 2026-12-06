@@ -1,6 +1,6 @@
 ---
 import type { Service } from '../data/services';
-import { directionById } from '../data/services';
+import { audienceLabel, directionById } from '../data/services';
 import Icon from './Icon.astro';
 
 interface Props {
@@ -33,7 +33,10 @@ const accentStyle = `--accent: ${direction.color}; --accent-soft: ${direction.so
         <span class="icon-tile">
           <Icon name={service.icon} size={25} />
         </span>
-        <span class:list={['chip', `chip--${direction.id}`]}>{direction.label}</span>
+        <span class="chip-row">
+          <span class:list={['chip', `chip--${direction.id}`]}>{direction.label}</span>
+          <span class="chip chip--audience">{audienceLabel(service)}</span>
+        </span>
       </div>
 
       <h3 class="service-title">
@@ -183,6 +186,19 @@ const accentStyle = `--accent: ${direction.color}; --accent-soft: ${direction.so
     justify-content: space-between;
     gap: 14px;
     margin-bottom: 20px;
+  }
+
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+  }
+
+  .chip--audience {
+    border: 1px solid var(--line);
+    background: rgba(255, 255, 255, 0.7);
+    color: var(--ink-soft);
   }
 
   .service-card h3 {

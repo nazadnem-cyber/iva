@@ -1,10 +1,11 @@
 ---
 import Icon from './Icon.astro';
 import SectionHead from './SectionHead.astro';
+import { services } from '../data/services';
 
 const facts = [
   { value: '3', label: 'направления: ИТ, маркетинг, дизайн', color: 'var(--it)' },
-  { value: '12+', label: 'услуг для малого бизнеса', color: 'var(--marketing)' },
+  { value: String(services.length), label: 'услуги для бизнеса и частных клиентов', color: 'var(--marketing)' },
   { value: '15', label: 'минут — время ответа', color: 'var(--design)' },
   { value: '1', label: 'человек ведёт заявку — владелец', color: 'var(--it)' },
 ];

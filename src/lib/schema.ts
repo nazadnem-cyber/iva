@@ -10,6 +10,20 @@ function siteRoot(baseUrl: URL | string): string {
   return new URL(base, String(baseUrl)).href.replace(/\/+$/, '');
 }
 
+/** Local coverage: city, region and country. */
+function areaServed(): Schema[] {
+  return [
+    { '@type': 'City', name: site.city },
+    { '@type': 'AdministrativeArea', name: site.regionName },
+    { '@type': 'Country', name: site.region },
+  ];
+}
+
+function audienceLabel(service: Service): string {
+  if (service.audience.length > 1) return 'Бизнесу и частным клиентам';
+  return service.audience[0] === 'private' ? 'Частным клиентам' : 'Бизнесу';
+}
+
 /** Parse the first number from a price label such as "1 500 ₽/мес". */
 function priceValue(priceFrom: string): number | undefined {
   const match = priceFrom.replace(/\s/g, '').match(/(\d+)/);
@@ -48,24 +62,26 @@ export function professionalServiceSchema(baseUrl: URL | string): Schema {
     address: {
       '@type': 'PostalAddress',
       addressCountry: 'RU',
-      addressRegion: site.address,
+      addressRegion: site.regionName,
+      addressLocality: site.city,
     },
-    areaServed: [
-      {
-        '@type': 'Country',
-        name: site.region,
-      },
-    ],
+    areaServed: areaServed(),
     knowsAbout: [
+      'компьютерная помощь на дому',
+      'ремонт компьютеров и ноутбуков',
+      'настройка Wi-Fi',
+      'восстановление данных',
       'ИТ-поддержка',
-      'ремонт компьютеров и торгового оборудования',
+      'ремонт торгового оборудования',
       'создание сайтов',
+      'сайт для самозанятого',
       'SEO',
       'SMM',
       'Яндекс Директ',
       'продвижение на Авито',
       'фирменный стиль',
       'мерч',
+      'кастомизация одежды и обуви',
     ],
     contactPoint: [
       {
@@ -158,10 +174,11 @@ export function servicesSchema(baseUrl: URL | string, services: Service[]): Sche
           description: service.description,
           serviceType: service.title,
           url,
-          areaServed: {
-            '@type': 'Country',
-            name: site.region,
+          audience: {
+            '@type': 'Audience',
+            audienceType: audienceLabel(service),
           },
+          areaServed: areaServed(),
           provider: {
             '@type': 'ProfessionalService',
             '@id': `${root}#organization`,
@@ -207,10 +224,11 @@ export function servicePageSchema(options: {
     url,
     category: options.service.direction,
     keywords: options.content.keywords.join(', '),
-    areaServed: {
-      '@type': 'Country',
-      name: site.region,
+    audience: {
+      '@type': 'Audience',
+      audienceType: audienceLabel(options.service),
     },
+    areaServed: areaServed(),
     provider: {
       '@type': 'ProfessionalService',
       '@id': `${root}#organization`,

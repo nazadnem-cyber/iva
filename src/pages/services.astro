@@ -21,13 +21,13 @@ const jsonLd = [
 ---
 
 <BaseLayout
-  title="Услуги — ИТ, маркетинг и дизайн для малого бизнеса | IVA"
-  description="18 услуг для магазинов, офисов и локальных брендов: поддержка техники, сайты и реклама, SMM, SEO, Авито, фирменный стиль, мерч и кастомизация."
+  title="Услуги — компьютерная помощь, сайты, маркетинг и дизайн | IVA"
+  description={`${services.length} услуги для частных клиентов и бизнеса: компьютерная помощь на дому, ремонт техники, Wi-Fi, восстановление данных, сайты, реклама, SMM, SEO, Авито, фирменный стиль, мерч и кастомизация.`}
   jsonLd={jsonLd}
 >
   <PageHero
     eyebrow="Услуги"
-    title="ИТ, маркетинг и дизайн — от задачи до результата"
+    title="Техника, сайты и дизайн — для частных клиентов и бизнеса"
     text="Каждую услугу можно взять отдельно, а можно собрать комплекс: например, сайт, рекламу и фирменный стиль в одном проекте. Откройте карточку, чтобы увидеть состав, сроки, стоимость и ответы на частые вопросы."
   >
     <Fragment slot="breadcrumbs">
@@ -39,16 +39,16 @@ const jsonLd = [
         Рассчитать стоимость
         <Icon name="arrow-right" size={19} />
       </a>
-      <a class="btn btn--secondary" href={`${import.meta.env.BASE_URL}contacts/#lead-form`}>
-        Обсудить задачу
-        <Icon name="message" size={19} />
+      <a class="btn btn--secondary" href={`${import.meta.env.BASE_URL}private/`}>
+        <Icon name="home" size={19} />
+        Частным клиентам
       </a>
     </div>
 
     <div slot="aside" class="hero-stats">
       <div class="hero-stat">
-        <span>18</span>
-        <p>услуг в трёх направлениях</p>
+        <span>{services.length}</span>
+        <p>услуги в трёх направлениях</p>
       </div>
       <div class="hero-stat">
         <span>15</span>

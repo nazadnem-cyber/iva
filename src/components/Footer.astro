@@ -9,6 +9,7 @@ const base = import.meta.env.BASE_URL;
 const nav = [
   { label: 'Главная', href: `${base}` },
   { label: 'Услуги', href: `${base}services/` },
+  { label: 'Частным лицам', href: `${base}private/` },
   { label: 'О компании', href: `${base}about/` },
   { label: 'Новости', href: `${base}news/` },
   { label: 'Контакты', href: `${base}contacts/` },
@@ -16,12 +17,14 @@ const nav = [
 ];
 
 const serviceLinks = [
-  { label: 'Техническая поддержка', href: `${base}services/it-support/` },
+  { label: 'Компьютерная помощь на дому', href: `${base}services/home-computer-help/` },
+  { label: 'Ремонт компьютеров и ноутбуков', href: `${base}services/computer-repair/` },
+  { label: 'Настройка Wi-Fi', href: `${base}services/wifi-network/` },
+  { label: 'Восстановление данных', href: `${base}services/data-recovery/` },
   { label: 'Создание сайтов', href: `${base}services/web-development/` },
+  { label: 'Сайт для эксперта', href: `${base}services/expert-site/` },
   { label: 'SMM', href: `${base}services/smm/` },
-  { label: 'Продвижение на Авито', href: `${base}services/avito/` },
   { label: 'Фирменный стиль', href: `${base}services/branding/` },
-  { label: 'Мерч и кастомизация', href: `${base}services/merch/` },
 ];
 ---
 
@@ -32,7 +35,7 @@ const serviceLinks = [
         <a href={base} aria-label={`${site.brand} — на главную`}>
           <Logo src={`${base}logo-192.webp`} size={44} />
         </a>
-        <p>Помогаем навести порядок в технике, привести клиентов из интернета и собрать узнаваемый бренд.</p>
+        <p>Помогаем навести порядок в технике, привести клиентов из интернета и собрать узнаваемый бренд — для бизнеса и частных клиентов.</p>
         <p>Три направления, один ответственный за результат.</p>
         <div class="footer-messengers">
           <a class="btn btn--tg btn--sm" href={site.telegramUrl} target="_blank" rel="noopener noreferrer">
