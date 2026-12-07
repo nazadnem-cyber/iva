@@ -1,6 +1,6 @@
 ---
 import type { Service } from '../data/services';
-import { audienceLabel, directionById } from '../data/services';
+import { audienceLabel, directionById, PRICE_FOOTNOTE } from '../data/services';
 import Icon from './Icon.astro';
 
 interface Props {
@@ -12,23 +12,48 @@ interface Props {
 const { service, variant = 'full', index = 0 } = Astro.props;
 const direction = directionById[service.direction];
 const accentStyle = `--accent: ${direction.color}; --accent-soft: ${direction.soft}; --reveal-delay: ${(index % 3) * 70}ms;`;
+const base = import.meta.env.BASE_URL;
+const extrasLine = service.extras.length
+  ? `${service.extras.join(', ')} оплачиваются отдельно`
+  : '';
 ---
 
 {
   variant === 'compact' ? (
-    <a class="service-mini" href={`${import.meta.env.BASE_URL}services/${service.slug}/`} style={accentStyle} data-reveal>
+    <a
+      class="service-mini"
+      href={`${base}services/${service.slug}/`}
+      style={accentStyle}
+      data-reveal
+      data-service-card
+      data-audience={service.segments.join(' ')}
+    >
       <span class="icon-tile icon-tile--sm">
         <Icon name={service.icon} size={20} />
       </span>
       <span class="mini-body">
-        <span class="mini-cat">{direction.label}</span>
+        <span class="mini-cat">{service.category}</span>
         <span class="mini-title">{service.title}</span>
         <span class="mini-text">{service.short}</span>
+        <span class="mini-price">от {service.priceFrom}</span>
+        {service.visit && (
+          <span class="mini-visit">
+            <Icon name="map-pin" size={13} />
+            Выезд: Екатеринбург и Свердловская область
+          </span>
+        )}
       </span>
       <Icon name="arrow-up-right" size={18} class="mini-arrow" />
     </a>
   ) : (
-    <article class="service-card" id={service.slug} style={accentStyle} data-reveal>
+    <article
+      class="service-card"
+      id={service.slug}
+      style={accentStyle}
+      data-reveal
+      data-service-card
+      data-audience={service.segments.join(' ')}
+    >
       <div class="service-top">
         <span class="icon-tile">
           <Icon name={service.icon} size={25} />
@@ -40,12 +65,19 @@ const accentStyle = `--accent: ${direction.color}; --accent-soft: ${direction.so
       </div>
 
       <h3 class="service-title">
-        <a href={`${import.meta.env.BASE_URL}services/${service.slug}/`}>
+        <a href={`${base}services/${service.slug}/`}>
           {service.title}
           <Icon name="arrow-up-right" size={17} />
         </a>
       </h3>
       <p class="service-description">{service.description}</p>
+
+      {service.visit && (
+        <p class="visit-badge">
+          <Icon name="map-pin" size={15} />
+          Выезд: Екатеринбург и Свердловская область
+        </p>
+      )}
 
       <div class="service-includes">
         <p class="includes-title">Что входит</p>
@@ -61,16 +93,23 @@ const accentStyle = `--accent: ${direction.color}; --accent-soft: ${direction.so
 
       <div class="service-pricing">
         <span class="price">от {service.priceFrom}</span>
-        <span class="term">{service.term}</span>
+        <span class="term">{service.launch}</span>
         {service.complex && <span class="complex-badge">Комплексная услуга</span>}
       </div>
+      <p class="price-footnote">{PRICE_FOOTNOTE}</p>
+      {extrasLine && <p class="price-extras">{extrasLine}</p>}
+      {service.guaranteeNote && <p class="price-guarantee">{service.guaranteeNote}</p>}
 
       <div class="service-actions">
-        <a class="btn btn--secondary btn--sm service-cta" href={`${import.meta.env.BASE_URL}contacts/?service=${service.slug}`}>
-          Обсудить задачу
+        <a class="btn btn--primary btn--sm service-cta" href={`${base}brief/?service=${service.slug}`}>
+          Получить расчёт
           <Icon name="arrow-right" size={17} />
         </a>
-        <a class="service-more" href={`${import.meta.env.BASE_URL}services/${service.slug}/`}>
+        <a class="service-more" href={`${base}contacts/?service=${service.slug}#lead`}>
+          Обсудить задачу
+          <Icon name="arrow-right" size={16} />
+        </a>
+        <a class="service-more service-more--detail" href={`${base}services/${service.slug}/`}>
           Подробнее
           <Icon name="arrow-right" size={16} />
         </a>
@@ -134,6 +173,29 @@ const accentStyle = `--accent: ${direction.color}; --accent-soft: ${direction.so
     color: var(--ink-soft);
     font-size: 0.82rem;
     line-height: 1.45;
+  }
+
+  .mini-price {
+    margin-top: 4px;
+    color: var(--ink);
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  .mini-visit {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 5px;
+    margin-top: 4px;
+    color: var(--ink-soft);
+    font-size: 0.74rem;
+    line-height: 1.35;
+  }
+
+  .mini-visit :global(svg) {
+    flex: 0 0 auto;
+    margin-top: 1px;
+    color: var(--accent);
   }
 
   .mini-arrow {
@@ -239,6 +301,26 @@ const accentStyle = `--accent: ${direction.color}; --accent-soft: ${direction.so
     line-height: 1.62;
   }
 
+  .visit-badge {
+    display: inline-flex;
+    align-items: flex-start;
+    gap: 7px;
+    margin-top: 14px;
+    padding: 8px 11px;
+    border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+    border-radius: 10px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-size: 0.76rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .visit-badge :global(svg) {
+    flex: 0 0 auto;
+    margin-top: 1px;
+  }
+
   .service-includes {
     margin: 20px 0 22px;
     padding-top: 17px;
@@ -280,18 +362,40 @@ const accentStyle = `--accent: ${direction.color}; --accent-soft: ${direction.so
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 12px;
-    margin: -6px 0 18px;
+    margin: -6px 0 4px;
   }
 
   .service-pricing .price {
     color: var(--ink);
-    font-size: 0.92rem;
-    font-weight: 600;
+    font-size: 0.96rem;
+    font-weight: 700;
   }
 
   .service-pricing .term {
     color: var(--ink-soft);
-    font-size: 0.8rem;
+    font-size: 0.78rem;
+  }
+
+  .price-footnote,
+  .price-extras,
+  .price-guarantee {
+    color: var(--ink-soft);
+    font-size: 0.72rem;
+    line-height: 1.4;
+  }
+
+  .price-footnote {
+    margin-bottom: 7px;
+  }
+
+  .price-extras {
+    margin-bottom: 4px;
+  }
+
+  .price-guarantee {
+    margin-bottom: 10px;
+    color: var(--accent);
+    font-weight: 600;
   }
 
   .complex-badge {
@@ -310,6 +414,7 @@ const accentStyle = `--accent: ${direction.color}; --accent-soft: ${direction.so
     align-items: center;
     gap: 8px 16px;
     margin-top: auto;
+    padding-top: 10px;
   }
 
   .service-cta:hover {
@@ -323,7 +428,7 @@ const accentStyle = `--accent: ${direction.color}; --accent-soft: ${direction.so
     gap: 6px;
     min-height: 44px;
     color: var(--ink-soft);
-    font-size: 0.86rem;
+    font-size: 0.84rem;
     font-weight: 600;
   }
 

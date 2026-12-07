@@ -1,5 +1,6 @@
 ﻿export type DirectionId = 'it' | 'marketing' | 'design';
 export type AudienceId = 'business' | 'private';
+export type ServiceUnit = 'разово' | 'мес' | 'изделие';
 
 export interface Audience {
   id: AudienceId;
@@ -25,20 +26,40 @@ export interface Direction {
 export interface Service {
   slug: string;
   direction: DirectionId;
+  /** Основной сегмент, по которому услуга попадает в каталог и группы форм. */
+  segment: AudienceId;
+  /** Все сегменты, которым услуга доступна. Частные услуги не попадают в B2B-ленту. */
+  segments: AudienceId[];
+  /** Категория внутри сегмента — по ней группируются списки в формах и брифе. */
+  category: string;
   title: string;
   short: string;
   description: string;
   includes: string[];
   icon: string;
-  /** Median market entry price in Yekaterinburg (research in PRICE_RESEARCH.md). */
+  /** Готовая строка «от …» для карточек и карточек услуг. */
   priceFrom: string;
-  /** Typical delivery time. */
+  /** Числовой порог входа для микроразметки и сортировки. */
+  priceValue: number;
+  /** Единица оплаты: разово, в месяц или за изделие. */
+  unit: ServiceUnit;
+  /** Допрасходы, которые оплачиваются отдельно. */
+  extras: string[];
+  /** География оказания услуги. */
+  geography: string;
+  /** Срок запуска или выполнения. */
   term: string;
+  /** Человеческая формулировка срока для карточки. */
+  launch: string;
+  /** Выездная услуга: показываем бейдж по Екатеринбургу и области. */
+  visit?: boolean;
+  /** Пометка о гарантии на выполненные работы там, где результат отложен. */
+  guaranteeNote?: string;
+  /** Маркетинговая или веб-таблица сравнения. */
+  comparison?: 'marketing' | 'web';
   /** Marks a service that combines several directions. */
   complex?: boolean;
-  /** Who the service is for: business, private clients or both. */
-  audience: AudienceId[];
-  /** Short human-readable answer to "для кого". */
+  /** Короткий человеческий ответ на вопрос «для кого». */
   forWhom: string;
 }
 
@@ -102,10 +123,16 @@ export const directions: Direction[] = [
   },
 ];
 
+const REMOTE = 'Удалённо по России';
+const LOCAL = 'Екатеринбург и Свердловская область — выезд, остальная Россия — удалённо';
+
 export const services: Service[] = [
   {
     slug: 'it-support',
     direction: 'it',
+    segment: 'business',
+    segments: ['business'],
+    category: 'ИТ и техника',
     title: 'ИТ-поддержка офиса и магазина',
     short: 'Берём на себя сбои, обновления и вопросы сотрудников.',
     description:
@@ -118,13 +145,21 @@ export const services: Service[] = [
     ],
     icon: 'headset',
     priceFrom: '1 500 ₽/мес за рабочее место',
-    term: 'от 3 дней',
-    audience: ['business'],
+    priceValue: 1500,
+    unit: 'мес',
+    extras: [],
+    geography: LOCAL,
+    term: 'запуск за 3 дня',
+    launch: 'Запуск поддержки — за 3 дня. Далее — абонентское обслуживание помесячно',
+    visit: true,
     forWhom: 'Офисам, магазинам, кафе и салонам',
   },
   {
     slug: 'software-setup',
     direction: 'it',
+    segment: 'business',
+    segments: ['business', 'private'],
+    category: 'ИТ и техника',
     title: 'Установка и настройка ПО',
     short: 'Ставим программы, которые действительно нужны — дома и в бизнесе.',
     description:
@@ -137,13 +172,20 @@ export const services: Service[] = [
     ],
     icon: 'settings',
     priceFrom: '3 000 ₽',
+    priceValue: 3000,
+    unit: 'разово',
+    extras: ['Лицензии на программы, если их нужно покупать'],
+    geography: LOCAL,
     term: '1–2 дня',
-    audience: ['business', 'private'],
+    launch: 'Запуск — 1–2 дня',
     forWhom: 'Для дома, учёбы и офиса',
   },
   {
     slug: 'equipment-diagnostics',
     direction: 'it',
+    segment: 'business',
+    segments: ['business', 'private'],
+    category: 'Диагностика техники',
     title: 'Диагностика оборудования',
     short: 'Кассы, сканеры, принтеры, ТСД, ПК и ноутбуки — находим причину.',
     description:
@@ -156,13 +198,21 @@ export const services: Service[] = [
     ],
     icon: 'scan',
     priceFrom: '1 500 ₽',
+    priceValue: 1500,
+    unit: 'разово',
+    extras: ['Запчасти и расходники'],
+    geography: LOCAL,
     term: '1–3 дня',
-    audience: ['business', 'private'],
+    launch: 'Диагностика — в день обращения, ремонт — 1–3 дня',
+    visit: true,
     forWhom: 'Магазинам, офисам и частным клиентам',
   },
   {
     slug: 'web-development',
     direction: 'it',
+    segment: 'business',
+    segments: ['business'],
+    category: 'Сайты',
     title: 'Создание и продвижение сайтов',
     short: 'Сайты, которые объясняют пользу и собирают заявки.',
     description:
@@ -175,14 +225,22 @@ export const services: Service[] = [
     ],
     icon: 'code',
     priceFrom: '70 000 ₽',
+    priceValue: 70000,
+    unit: 'разово',
+    extras: ['Домены и хостинг'],
+    geography: REMOTE,
     term: '3–6 недель',
+    launch: 'Запуск — 3–6 недель',
+    comparison: 'web',
     complex: true,
-    audience: ['business', 'private'],
     forWhom: 'Компаниям, экспертам и самозанятым',
   },
   {
     slug: 'it-consulting',
     direction: 'it',
+    segment: 'business',
+    segments: ['business'],
+    category: 'ИТ и техника',
     title: 'ИТ-консалтинг',
     short: 'Помогаем выбрать решения без лишних затрат.',
     description:
@@ -195,13 +253,20 @@ export const services: Service[] = [
     ],
     icon: 'compass',
     priceFrom: '15 000 ₽',
+    priceValue: 15000,
+    unit: 'разово',
+    extras: [],
+    geography: LOCAL,
     term: '3–5 дней',
-    audience: ['business'],
+    launch: 'Запуск — 3–5 дней',
     forWhom: 'Собственникам и руководителям',
   },
   {
     slug: 'hardware-selection',
     direction: 'it',
+    segment: 'business',
+    segments: ['business', 'private'],
+    category: 'ИТ и техника',
     title: 'Подбор техники и ПО',
     short: 'Комплектуем рабочее место под конкретную задачу.',
     description:
@@ -214,13 +279,20 @@ export const services: Service[] = [
     ],
     icon: 'cpu',
     priceFrom: '5 000 ₽',
+    priceValue: 5000,
+    unit: 'разово',
+    extras: ['Покупка техники и лицензий'],
+    geography: LOCAL,
     term: '2–4 дня',
-    audience: ['business', 'private'],
+    launch: 'Подбор — 2–4 дня, дальше зависит от поставки',
     forWhom: 'Для дома, учёбы и бизнеса',
   },
   {
     slug: 'computer-repair',
     direction: 'it',
+    segment: 'private',
+    segments: ['private'],
+    category: 'Ремонт техники',
     title: 'Ремонт компьютеров и ноутбуков',
     short: 'Возвращаем к жизни технику, которая тормозит или не включается.',
     description:
@@ -233,13 +305,21 @@ export const services: Service[] = [
     ],
     icon: 'wrench',
     priceFrom: '700 ₽',
+    priceValue: 700,
+    unit: 'разово',
+    extras: ['Запчасти и комплектующие'],
+    geography: LOCAL,
     term: '1–3 дня',
-    audience: ['business', 'private'],
+    launch: 'Диагностика — в день обращения, ремонт — 1–3 дня',
+    visit: true,
     forWhom: 'Для дома и небольших офисов',
   },
   {
     slug: 'home-computer-help',
     direction: 'it',
+    segment: 'private',
+    segments: ['private'],
+    category: 'Помощь на дому',
     title: 'Компьютерная помощь на дому',
     short: 'Приедем, починим и настроим — без поездок в сервис.',
     description:
@@ -252,13 +332,21 @@ export const services: Service[] = [
     ],
     icon: 'home',
     priceFrom: '1 000 ₽',
+    priceValue: 1000,
+    unit: 'разово',
+    extras: ['Запчасти и лицензии, если нужны'],
+    geography: LOCAL,
     term: 'в день обращения',
-    audience: ['private', 'business'],
+    launch: 'Выезд — в течение 2 часов после согласования',
+    visit: true,
     forWhom: 'Частным клиентам и небольшим офисам',
   },
   {
     slug: 'wifi-network',
     direction: 'it',
+    segment: 'business',
+    segments: ['business', 'private'],
+    category: 'ИТ и техника',
     title: 'Настройка Wi-Fi и домашней сети',
     short: 'Стабильный интернет в каждой комнате и офисе.',
     description:
@@ -271,13 +359,21 @@ export const services: Service[] = [
     ],
     icon: 'globe',
     priceFrom: '1 500 ₽',
+    priceValue: 1500,
+    unit: 'разово',
+    extras: ['Роутер, mesh-система и кабели, если нужны'],
+    geography: LOCAL,
     term: '1 день',
-    audience: ['private', 'business'],
+    launch: 'Настройка — 1 день',
+    visit: true,
     forWhom: 'Для квартир, домов и небольших офисов',
   },
   {
     slug: 'data-recovery',
     direction: 'it',
+    segment: 'business',
+    segments: ['business', 'private'],
+    category: 'ИТ и техника',
     title: 'Восстановление данных',
     short: 'Вернём фото, документы и рабочие файлы.',
     description:
@@ -290,13 +386,20 @@ export const services: Service[] = [
     ],
     icon: 'refresh',
     priceFrom: '1 500 ₽',
+    priceValue: 1500,
+    unit: 'разово',
+    extras: ['Новый носитель для резервной копии'],
+    geography: LOCAL,
     term: '1–3 дня',
-    audience: ['private', 'business'],
+    launch: 'Диагностика — 1 день, восстановление — 1–3 дня',
     forWhom: 'Для дома и офиса',
   },
   {
     slug: 'expert-site',
     direction: 'it',
+    segment: 'private',
+    segments: ['private'],
+    category: 'Сайты',
     title: 'Сайт для эксперта и самозанятого',
     short: 'Визитка, которая вызывает доверие и приносит записи.',
     description:
@@ -309,13 +412,21 @@ export const services: Service[] = [
     ],
     icon: 'user',
     priceFrom: '25 000 ₽',
+    priceValue: 25000,
+    unit: 'разово',
+    extras: ['Домены и хостинг'],
+    geography: REMOTE,
     term: '1–2 недели',
-    audience: ['private', 'business'],
+    launch: 'Запуск — 1–2 недели',
+    comparison: 'web',
     forWhom: 'Экспертам, мастерам и самозанятым',
   },
   {
     slug: 'ads',
     direction: 'marketing',
+    segment: 'business',
+    segments: ['business'],
+    category: 'Реклама',
     title: 'Настройка рекламных кампаний',
     short: 'Запускаем рекламу там, где вас уже ищут.',
     description:
@@ -328,13 +439,21 @@ export const services: Service[] = [
     ],
     icon: 'target',
     priceFrom: '25 000 ₽',
+    priceValue: 25000,
+    unit: 'разово',
+    extras: ['Рекламный бюджет'],
+    geography: REMOTE,
     term: '1–2 недели',
-    audience: ['business'],
+    launch: 'Запуск — 1–2 недели',
+    comparison: 'marketing',
     forWhom: 'Компаниям и локальным услугам',
   },
   {
     slug: 'content-management',
     direction: 'marketing',
+    segment: 'business',
+    segments: ['business'],
+    category: 'Контент и SMM',
     title: 'Контент-менеджмент',
     short: 'Контент выходит регулярно и выглядит едино.',
     description:
@@ -347,13 +466,21 @@ export const services: Service[] = [
     ],
     icon: 'file-text',
     priceFrom: '12 000 ₽/мес',
+    priceValue: 12000,
+    unit: 'мес',
+    extras: [],
+    geography: REMOTE,
     term: '1 месяц',
-    audience: ['business', 'private'],
+    launch: 'Старт — в течение 3 дней после брифа',
+    comparison: 'marketing',
     forWhom: 'Бизнесу, экспертам и блогерам',
   },
   {
     slug: 'smm',
     direction: 'marketing',
+    segment: 'business',
+    segments: ['business'],
+    category: 'Контент и SMM',
     title: 'SMM',
     short: 'Соцсети вокруг реальных задач, без постов ради галочки.',
     description:
@@ -366,13 +493,22 @@ export const services: Service[] = [
     ],
     icon: 'message',
     priceFrom: '20 000 ₽/мес',
+    priceValue: 20000,
+    unit: 'мес',
+    extras: ['Платное продвижение и реклама у блогеров'],
+    geography: REMOTE,
     term: '1 месяц',
-    audience: ['business', 'private'],
+    launch: 'Старт — в течение 3–5 дней после брифа',
+    comparison: 'marketing',
+    guaranteeNote: 'Гарантия 30 дней — на выполненные работы. Результат — горизонт 3–6 месяцев',
     forWhom: 'Бизнесу, экспертам и мастерам',
   },
   {
     slug: 'promotion',
     direction: 'marketing',
+    segment: 'business',
+    segments: ['business'],
+    category: 'Продвижение',
     title: 'Продвижение',
     short: 'Соединяем рекламу, соцсети и сайт в одну воронку.',
     description:
@@ -385,13 +521,21 @@ export const services: Service[] = [
     ],
     icon: 'trending-up',
     priceFrom: '25 000 ₽/мес',
+    priceValue: 25000,
+    unit: 'мес',
+    extras: ['Рекламный бюджет'],
+    geography: REMOTE,
     term: '1 месяц',
-    audience: ['business'],
+    launch: 'Старт — 1–2 недели, первые данные — через месяц',
+    comparison: 'marketing',
     forWhom: 'Компаниям и локальным брендам',
   },
   {
     slug: 'seo',
     direction: 'marketing',
+    segment: 'business',
+    segments: ['business'],
+    category: 'Продвижение',
     title: 'SEO',
     short: 'Приводим людей из поиска, которые уже ищут ваш товар.',
     description:
@@ -404,13 +548,21 @@ export const services: Service[] = [
     ],
     icon: 'search',
     priceFrom: '30 000 ₽/мес',
+    priceValue: 30000,
+    unit: 'мес',
+    extras: [],
+    geography: REMOTE,
     term: '3–6 месяцев',
-    audience: ['business'],
+    launch: 'Первые изменения — через 3–6 месяцев',
+    guaranteeNote: 'Гарантия 30 дней — на выполненные работы. Результат — горизонт 3–6 месяцев',
     forWhom: 'Компаниям с сайтом',
   },
   {
     slug: 'avito',
     direction: 'marketing',
+    segment: 'business',
+    segments: ['business', 'private'],
+    category: 'Продвижение',
     title: 'Продвижение на Авито',
     short: 'Наводим порядок в профиле, чтобы вас находили и выбирали.',
     description:
@@ -423,13 +575,20 @@ export const services: Service[] = [
     ],
     icon: 'tag',
     priceFrom: '7 000 ₽/мес',
+    priceValue: 7000,
+    unit: 'мес',
+    extras: ['Платное продвижение на Авито'],
+    geography: REMOTE,
     term: '1–2 недели',
-    audience: ['business', 'private'],
+    launch: 'Старт — 1–2 недели',
     forWhom: 'Бизнесу, мастерам и частным продавцам',
   },
   {
     slug: 'branding',
     direction: 'design',
+    segment: 'business',
+    segments: ['business', 'private'],
+    category: 'Бренд и дизайн',
     title: 'Фирменный стиль и логотип',
     short: 'Визуальный язык, по которому бренд узнают без подписи.',
     description:
@@ -442,13 +601,20 @@ export const services: Service[] = [
     ],
     icon: 'palette',
     priceFrom: '25 000 ₽',
+    priceValue: 25000,
+    unit: 'разово',
+    extras: [],
+    geography: REMOTE,
     term: '2–4 недели',
-    audience: ['business', 'private'],
+    launch: 'Запуск — 2–4 недели',
     forWhom: 'Компаниям, экспертам и самозанятым',
   },
   {
     slug: 'brand-media',
     direction: 'design',
+    segment: 'business',
+    segments: ['business'],
+    category: 'Полиграфия',
     title: 'Брендирование носителей',
     short: 'Вывески, упаковка, меню и визитки в одном стиле.',
     description:
@@ -461,13 +627,20 @@ export const services: Service[] = [
     ],
     icon: 'layers',
     priceFrom: '15 000 ₽',
+    priceValue: 15000,
+    unit: 'разово',
+    extras: ['Печать и производство'],
+    geography: REMOTE,
     term: '1–2 недели',
-    audience: ['business'],
+    launch: 'Макеты — 1–2 недели, печать зависит от типографии',
     forWhom: 'Магазинам, кафе и офисам',
   },
   {
     slug: 'merch',
     direction: 'design',
+    segment: 'business',
+    segments: ['business', 'private'],
+    category: 'Полиграфия',
     title: 'Разработка и создание мерча',
     short: 'Мерч, который хочется носить, а не выбрасывать.',
     description:
@@ -480,13 +653,20 @@ export const services: Service[] = [
     ],
     icon: 'shopping-bag',
     priceFrom: '10 000 ₽ + тираж',
+    priceValue: 10000,
+    unit: 'разово',
+    extras: ['Производство тиража'],
+    geography: REMOTE,
     term: '2–3 недели',
-    audience: ['business', 'private'],
+    launch: 'Запуск — 2–3 недели',
     forWhom: 'Компаниям, событиям и частным заказам',
   },
   {
     slug: 'custom-apparel',
     direction: 'design',
+    segment: 'private',
+    segments: ['private'],
+    category: 'Кастомизация',
     title: 'Кастомизация обуви и одежды',
     short: 'Роспись и кастомизация вещей под ваш бренд или идею.',
     description:
@@ -499,13 +679,20 @@ export const services: Service[] = [
     ],
     icon: 'shirt',
     priceFrom: '3 500 ₽/изделие',
+    priceValue: 3500,
+    unit: 'изделие',
+    extras: ['Стоимость изделия, если его нужно купить'],
+    geography: LOCAL,
     term: '1–2 недели',
-    audience: ['private', 'business'],
+    launch: 'Запуск — 1–2 недели',
     forWhom: 'Частным клиентам и брендам',
   },
   {
     slug: 'social-design',
     direction: 'design',
+    segment: 'business',
+    segments: ['business', 'private'],
+    category: 'Бренд и дизайн',
     title: 'Дизайн для соцсетей и рекламы',
     short: 'Шаблоны и креативы, которые узнают в ленте.',
     description:
@@ -518,8 +705,12 @@ export const services: Service[] = [
     ],
     icon: 'image',
     priceFrom: '8 000 ₽/комплект',
+    priceValue: 8000,
+    unit: 'разово',
+    extras: [],
+    geography: REMOTE,
     term: '3–5 дней',
-    audience: ['business', 'private'],
+    launch: 'Запуск — 3–5 дней',
     forWhom: 'Бизнесу, экспертам и блогерам',
   },
 ];
@@ -536,11 +727,52 @@ export function servicesByDirection(id: DirectionId): Service[] {
   return services.filter((service) => service.direction === id);
 }
 
-export function servicesForAudience(id: AudienceId): Service[] {
-  return services.filter((service) => service.audience.includes(id));
+export function servicesByDirectionForAudience(id: DirectionId, audience: AudienceId): Service[] {
+  return services.filter(
+    (service) => service.direction === id && service.segments.includes(audience),
+  );
 }
 
+export function servicesForAudience(id: AudienceId): Service[] {
+  return services.filter((service) => service.segments.includes(id));
+}
+
+export type AudienceFilter = AudienceId | 'all';
+
+/** Уникальный список услуг для конкретного сегмента — без дублей и «комплексных» пунктов. */
+export function servicesForForm(audience: AudienceFilter = 'all'): Service[] {
+  if (audience === 'all') return services;
+  return services.filter((service) => service.segments.includes(audience));
+}
+
+/** Группы для select: категория. Каждая услуга встречается ровно один раз. */
+export function serviceFormGroups(
+  audience: AudienceFilter = 'all',
+): Array<{ label: string; items: Service[] }> {
+  const source = servicesForForm(audience);
+  const groups = new Map<string, Service[]>();
+  for (const service of source) {
+    const bucket = groups.get(service.category) ?? [];
+    bucket.push(service);
+    groups.set(service.category, bucket);
+  }
+  return Array.from(groups, ([label, items]) => ({ label, items }));
+}
+
+/** Услуги, для которых на брифе нужна ссылка на сайт или профиль. */
+export const BUSINESS_DETAIL_SLUGS = new Set(['seo', 'ads', 'smm', 'promotion']);
+
 export function audienceLabel(service: Service): string {
-  if (service.audience.length > 1) return 'Бизнесу и частным клиентам';
-  return service.audience[0] === 'private' ? 'Частным клиентам' : 'Бизнесу';
+  if (service.segments.length > 1) return 'Бизнесу и частным клиентам';
+  return service.segments[0] === 'private' ? 'Частным клиентам' : 'Бизнесу';
+}
+
+export function serviceBySlug(slug: string): Service | undefined {
+  return services.find((service) => service.slug === slug);
+}
+
+export const PRICE_FOOTNOTE = 'Порог входа. Точную смету называем после 15-минутного брифа';
+
+export function serviceUnitLabel(service: Service): string {
+  return service.unit === 'мес' ? 'в месяц' : service.unit === 'изделие' ? 'за изделие' : 'разово';
 }

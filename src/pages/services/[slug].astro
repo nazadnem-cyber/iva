@@ -1,14 +1,17 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import BriefQuestions from '../../components/BriefQuestions.astro';
+import ComparisonTable from '../../components/ComparisonTable.astro';
 import CtaSection from '../../components/CtaSection.astro';
 import Faq from '../../components/Faq.astro';
 import Icon from '../../components/Icon.astro';
 import PageHero from '../../components/PageHero.astro';
 import SectionHead from '../../components/SectionHead.astro';
 import ServiceCard from '../../components/ServiceCard.astro';
+import ServiceCases from '../../components/ServiceCases.astro';
 import site from '../../data/site.json';
-import { audienceLabel, directionById, services } from '../../data/services';
+import { audienceLabel, directionById, PRICE_FOOTNOTE, services } from '../../data/services';
 import type { Service } from '../../data/services';
 import { servicePages } from '../../data/servicePages';
 import { breadcrumbSchema, faqSchema, servicePageSchema } from '../../lib/schema';
@@ -81,13 +84,13 @@ const trust = [
     </Fragment>
 
     <div class="hero-actions">
-      <a class="btn btn--primary" href="#lead">
-        Обсудить задачу
+      <a class="btn btn--primary" href={`${base}brief/?service=${service.slug}`}>
+        Получить расчёт
         <Icon name="arrow-right" size={19} />
       </a>
-      <a class="btn btn--secondary" href={site.telegramUrl} target="_blank" rel="noopener noreferrer">
-        <Icon name="telegram" size={19} />
-        Написать в Telegram
+      <a class="btn btn--secondary" href={`${base}contacts/?service=${service.slug}#lead`}>
+        Обсудить задачу
+        <Icon name="arrow-right" size={19} />
       </a>
     </div>
 
@@ -95,11 +98,16 @@ const trust = [
       <p class="price-card-label">Стоимость</p>
       <p class="price-card-value">от {service.priceFrom}</p>
       <p class="price-card-note">{content.priceNote}</p>
+      <p class="price-card-footnote">{PRICE_FOOTNOTE}</p>
+      {service.extras.length > 0 && (
+        <p class="price-card-footnote">{service.extras.join(', ')} оплачиваются отдельно.</p>
+      )}
+      {service.guaranteeNote && <p class="price-card-guarantee">{service.guaranteeNote}</p>}
 
       <dl class="price-card-facts">
         <div>
           <dt>Срок</dt>
-          <dd>{service.term}</dd>
+          <dd>{service.launch}</dd>
         </div>
         <div>
           <dt>Ответ</dt>
@@ -109,9 +117,15 @@ const trust = [
           <dt>Формат</dt>
           <dd>{format}</dd>
         </div>
+        {service.visit && (
+          <div>
+            <dt>Выезд</dt>
+            <dd>Екатеринбург и Свердловская область</dd>
+          </div>
+        )}
       </dl>
 
-      <a class="btn btn--primary btn--block btn--sm" href="#lead">
+      <a class="btn btn--primary btn--block btn--sm" href={`${base}brief/?service=${service.slug}`}>
         Получить расчёт
         <Icon name="arrow-right" size={17} />
       </a>
@@ -215,8 +229,8 @@ const trust = [
           <p class="includes-note">
             Точный объём, сроки и стоимость фиксируем в смете после короткого брифа.
           </p>
-          <a class="btn btn--primary btn--sm" href="#lead">
-            Обсудить объём
+          <a class="btn btn--primary btn--sm" href={`${base}brief/?service=${service.slug}`}>
+            Получить расчёт
             <Icon name="arrow-right" size={17} />
           </a>
         </div>
@@ -256,8 +270,8 @@ const trust = [
             Сначала разбираемся в задаче и называем вилку, потом работаем по согласованному плану.
             Новые задачи обсуждаем отдельно, а не добавляем в счёт задним числом.
           </p>
-          <a class="btn btn--secondary btn--sm" href="#lead">
-            Начать с заявки
+          <a class="btn btn--secondary btn--sm" href={`${base}brief/?service=${service.slug}`}>
+            Начать с брифа
             <Icon name="arrow-right" size={17} />
           </a>
         </div>
@@ -300,12 +314,30 @@ const trust = [
       </div>
     </section>
 
+    {
+      service.comparison && (
+        <section class="section comparison-section">
+          <div class="container">
+            <ComparisonTable kind={service.comparison} current={service.slug} />
+          </div>
+        </section>
+      )
+    }
+
     <Faq
       items={content.faq}
       eyebrow="Вопросы по услуге"
       title={`${service.title}: частые вопросы`}
       text="Если вашего вопроса нет — напишите в Telegram. Отвечаем без скриптов и «менеджер свяжется с вами»."
     />
+
+    <ServiceCases service={service.slug} basePath={base} />
+
+    <section class="section section--surface brief-section">
+      <div class="container">
+        <BriefQuestions variant="compact" />
+      </div>
+    </section>
 
     <section class="section section--tight related-section">
       <div class="container">
@@ -371,6 +403,21 @@ const trust = [
     color: var(--ink-soft);
     font-size: 0.8rem;
     line-height: 1.5;
+  }
+
+  .price-card-footnote {
+    margin-top: 6px;
+    color: var(--ink-soft);
+    font-size: 0.72rem;
+    line-height: 1.4;
+  }
+
+  .price-card-guarantee {
+    margin-top: 8px;
+    color: var(--it);
+    font-size: 0.74rem;
+    font-weight: 600;
+    line-height: 1.4;
   }
 
   .price-card-facts {

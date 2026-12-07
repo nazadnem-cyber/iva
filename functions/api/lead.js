@@ -6,93 +6,333 @@ const ALLOWED_ORIGINS = [
   'http://localhost:4321',
 ];
 
-function formResponse(ok) {
-  const html = `<!doctype html><html><body><script>parent.postMessage({source:'iva-lead',ok:${ok ? 'true' : 'false'}},'*');</script></body></html>`;
-  return new Response(html, {
-    status: 200,
-    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' },
+const MAX_BODY_BYTES = 20 * 1024;
+const DELIVERY_TIMEOUT_MS = 8000;
+const MIN_FILL_MS = 1500;
+const MAX_FILL_MS = 2 * 60 * 60 * 1000;
+
+// Best-effort idempotency for retries that hit the same isolate. Not a
+// database: a cold start forgets it, but the client key still protects the
+// common case of a double click or a retried request. Only successful
+// deliveries are remembered, so a failed attempt can be retried.
+const seen = new Map();
+const SEEN_TTL_MS = 10 * 60 * 1000;
+
+function cleanupSeen(now) {
+  for (const [id, entry] of seen) {
+    if (!entry || entry.expires <= now) seen.delete(id);
+  }
+}
+
+function recentDelivery(key) {
+  if (!key) return null;
+  const now = Date.now();
+  cleanupSeen(now);
+  const hit = seen.get(key);
+  return hit && hit.expires > now ? hit.delivered : null;
+}
+
+function rememberDelivery(key, delivered) {
+  if (!key) return;
+  seen.set(key, { expires: Date.now() + SEEN_TTL_MS, delivered });
+}
+
+function json(data, status, extraHeaders = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Cache-Control': 'no-store',
+      'X-Content-Type-Options': 'nosniff',
+      ...extraHeaders,
+    },
   });
+}
+
+function corsHeaders(origin) {
+  const headers = {
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type, Idempotency-Key',
+    'Access-Control-Max-Age': '86400',
+    Vary: 'Origin',
+  };
+  if (origin && ALLOWED_ORIGINS.includes(origin)) {
+    headers['Access-Control-Allow-Origin'] = origin;
+  }
+  return headers;
+}
+
+function clean(value, max) {
+  return typeof value === 'string' ? value.trim().slice(0, max) : '';
+}
+
+async function fetchWithTimeout(url, init = {}, ms = DELIVERY_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function isValidContact(value) {
+  const raw = value.trim();
+  if (!raw || raw.length > 120) return false;
+  if (/^@[a-zA-Z0-9_]{3,32}$/.test(raw)) return true;
+  if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(raw)) return true;
+
+  const digits = raw.replace(/\D/g, '');
+  return /^[+]?[\d\s().-]{10,25}$/.test(raw) && digits.length >= 10 && digits.length <= 15;
+}
+
+function leadLines(lead, meta) {
+  const details = [];
+  if (lead.scale) details.push(`Масштаб: ${lead.scale}`);
+  if (lead.site) details.push(`Сайт: ${lead.site}`);
+  if (lead.budget) details.push(`Бюджет: ${lead.budget}`);
+  if (lead.format) details.push(`Формат: ${lead.format}`);
+  if (lead.district) details.push(`Район: ${lead.district}`);
+  if (lead.urgency) details.push(`Срочность: ${lead.urgency}`);
+  if (lead.channel) details.push(`Канал ответа: ${lead.channel}`);
+
+  return [
+    meta.kind === 'brief' ? 'Новая заявка с брифа IVA' : 'Новая заявка с сайта IVA',
+    '',
+    `Имя: ${lead.name}`,
+    `Контакт: ${lead.contact}`,
+    `Услуга: ${lead.service || 'не выбрана'}`,
+    ...details,
+    `Сообщение: ${lead.message || '—'}`,
+    `Страница: ${lead.page || '—'}`,
+    `ID заявки: ${meta.id}`,
+    `Время: ${new Date(lead.ts).toISOString()}`,
+  ];
+}
+
+async function sendTelegram(env, lead, meta) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return false;
+
+  const text = leadLines(lead, meta).join('\n').slice(0, 4000);
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await fetchWithTimeout(
+        `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: env.TELEGRAM_CHAT_ID,
+            text,
+            disable_web_page_preview: true,
+          }),
+        },
+      );
+      if (response.ok) {
+        const data = await response.json().catch(() => null);
+        if (data && data.ok === true) return true;
+      }
+    } catch {
+      // retry
+    }
+  }
+
+  return false;
+}
+
+async function getZohoAccessToken(env) {
+  const accountsDomain = env.ZOHO_ACCOUNTS_DOMAIN || 'accounts.zoho.com';
+  const params = new URLSearchParams({
+    refresh_token: env.ZOHO_REFRESH_TOKEN,
+    client_id: env.ZOHO_CLIENT_ID,
+    client_secret: env.ZOHO_CLIENT_SECRET,
+    grant_type: 'refresh_token',
+  });
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await fetchWithTimeout(
+        `https://${accountsDomain}/oauth/v2/token?${params.toString()}`,
+        { method: 'POST' },
+      );
+      if (response.ok) {
+        const data = await response.json();
+        if (typeof data.access_token === 'string') return data.access_token;
+      }
+    } catch {
+      // retry
+    }
+  }
+
+  return null;
+}
+
+async function sendEmail(env, lead, meta) {
+  if (
+    !env.ZOHO_CLIENT_ID ||
+    !env.ZOHO_CLIENT_SECRET ||
+    !env.ZOHO_REFRESH_TOKEN ||
+    !env.ZOHO_ACCOUNT_ID ||
+    !env.ZOHO_FROM_ADDRESS ||
+    !env.MAIL_TO
+  ) {
+    return false;
+  }
+
+  const token = await getZohoAccessToken(env);
+  if (!token) return false;
+
+  const mailDomain = env.ZOHO_MAIL_DOMAIN || 'mail.zoho.com';
+  const content = leadLines(lead, meta).join('\n');
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const response = await fetchWithTimeout(
+        `https://${mailDomain}/api/accounts/${encodeURIComponent(env.ZOHO_ACCOUNT_ID)}/messages`,
+        {
+          method: 'POST',
+          headers: {
+            Authorization: `Zoho-oauthtoken ${token}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            fromAddress: env.ZOHO_FROM_ADDRESS,
+            toAddress: env.MAIL_TO,
+            subject: `Заявка с сайта IVA — ${lead.name}`,
+            content,
+            mailFormat: 'plaintext',
+          }),
+        },
+      );
+      if (response.ok) {
+        const data = await response.json().catch(() => null);
+        if (data && (data.status?.code === 200 || data.data)) return true;
+      }
+    } catch {
+      // retry
+    }
+  }
+
+  return false;
 }
 
 export async function onRequestPost(context) {
   const { request, env } = context;
   const origin = request.headers.get('Origin') || '';
-  const headers = {
-    'Content-Type': 'application/json',
-    'Cache-Control': 'no-store',
-    'X-Content-Type-Options': 'nosniff',
-  };
-  if (ALLOWED_ORIGINS.includes(origin)) headers['Access-Control-Allow-Origin'] = origin;
+  const cors = corsHeaders(origin);
 
-  const json = (data, status) => new Response(JSON.stringify(data), { status, headers });
-
-  try {
-    if (origin && !ALLOWED_ORIGINS.includes(origin)) return json({ ok: false }, 403);
-
-    const contentType = request.headers.get('Content-Type') || '';
-    const isForm = contentType.includes('application/x-www-form-urlencoded') || contentType.includes('multipart/form-data');
-    const raw = await request.text();
-    if (raw.length > 20 * 1024) return json({ ok: false }, 413);
-
-    let payload;
-    if (isForm) {
-      const params = new URLSearchParams(raw);
-      payload = Object.fromEntries(params.entries());
-      payload.consent = payload.consent === 'true';
-    } else {
-      payload = JSON.parse(raw);
-    }
-    const respond = (ok) => (isForm ? formResponse(ok) : json({ ok }, ok ? 200 : 502));
-
-    const name = String(payload?.name || '').trim().slice(0, 80);
-    const contact = String(payload?.contact || '').trim().slice(0, 120);
-    const service = String(payload?.service || '').trim().slice(0, 120);
-    const message = String(payload?.message || '').trim().slice(0, 2000);
-    const page = String(payload?.page || '').trim().slice(0, 300);
-
-    if (name.length < 2 || !contact || payload?.consent !== true) {
-      return isForm ? formResponse(false) : json({ ok: false }, 400);
-    }
-
-    const token = env.TELEGRAM_BOT_TOKEN;
-    const chat = env.TELEGRAM_CHAT_ID;
-    if (!token || !chat) {
-      return isForm ? formResponse(false) : json({ ok: false, error: 'Lead delivery is not configured' }, 502);
-    }
-    const text = [
-      'Новая заявка с сайта IVA',
-      '',
-      `Имя: ${name}`,
-      `Контакт: ${contact}`,
-      `Услуга: ${service || 'не выбрана'}`,
-      `Сообщение: ${message || '—'}`,
-      `Страница: ${page || '—'}`,
-      `Время: ${new Date().toISOString()}`,
-    ].join('\n');
-
-    const tg = await fetch(
-      `https://api.telegram.org/bot${token}/sendMessage`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: chat, text: text.slice(0, 4000), disable_web_page_preview: true }),
-      },
-    );
-    const data = await tg.json().catch(() => null);
-    return respond(tg.ok && data?.ok === true);
-  } catch {
-    return json({ ok: false }, 500);
+  if (origin && !ALLOWED_ORIGINS.includes(origin)) {
+    return json({ ok: false }, 403, cors);
   }
+
+  const contentType = request.headers.get('Content-Type') || '';
+  const isForm =
+    contentType.includes('application/x-www-form-urlencoded') ||
+    contentType.includes('multipart/form-data');
+  const isJson = contentType.includes('application/json') || contentType.includes('text/plain');
+
+  if (!isForm && !isJson) {
+    return json({ ok: false, error: 'unsupported_content_type' }, 415, cors);
+  }
+
+  let raw;
+  try {
+    raw = await request.text();
+  } catch {
+    return json({ ok: false }, 400, cors);
+  }
+  if (raw.length > MAX_BODY_BYTES) return json({ ok: false }, 413, cors);
+
+  let payload;
+  if (isForm) {
+    const params = new URLSearchParams(raw);
+    payload = Object.fromEntries(params.entries());
+    payload.consent = payload.consent === 'true';
+    payload.ts = Number(payload.ts);
+  } else {
+    try {
+      payload = JSON.parse(raw);
+    } catch {
+      return json({ ok: false }, 400, cors);
+    }
+  }
+
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) {
+    return json({ ok: false }, 400, cors);
+  }
+
+  // Honeypot: accept silently, deliver nothing.
+  if (clean(payload.company, 200) !== '') {
+    return json({ ok: true, delivered: { telegram: false, email: false } }, 200, cors);
+  }
+
+  const name = clean(payload.name, 80);
+  const contact = clean(payload.contact, 120);
+  const service = clean(payload.service, 120);
+  const message = clean(payload.message, 2000);
+  const page = clean(payload.page, 300);
+  const ts = Number(payload.ts);
+  const kind = payload.kind === 'brief' ? 'brief' : 'lead';
+
+  if (name.length < 2 || !isValidContact(contact) || payload.consent !== true) {
+    return json({ ok: false, error: 'validation' }, 400, cors);
+  }
+
+  const now = Date.now();
+  if (!Number.isFinite(ts) || ts > now + 60_000 || now - ts < MIN_FILL_MS || now - ts > MAX_FILL_MS) {
+    return json({ ok: false, error: 'timing' }, 400, cors);
+  }
+
+  const headerId = request.headers.get('Idempotency-Key') || '';
+  const id = clean(headerId || payload.id, 80) || `lead-${now}-${Math.random().toString(36).slice(2, 8)}`;
+  const duplicate = recentDelivery(id);
+  if (duplicate) {
+    // A duplicate of a request we already delivered: report the real channels
+    // without sending the lead twice.
+    return json({ ok: true, duplicate: true, id, delivered: duplicate }, 200, cors);
+  }
+
+  const lead = {
+    name,
+    contact,
+    service,
+    message,
+    page,
+    ts: Number.isFinite(ts) ? ts : now,
+    scale: clean(payload.scale, 120),
+    site: clean(payload.site, 200),
+    budget: clean(payload.budget, 120),
+    format: clean(payload.format, 120),
+    district: clean(payload.district, 120),
+    urgency: clean(payload.urgency, 120),
+    channel: clean(payload.channel, 40),
+  };
+  const meta = { id, kind };
+
+  // Both channels in parallel, each with its own retries and timeout.
+  const [telegram, email] = await Promise.all([
+    sendTelegram(env, lead, meta).catch(() => false),
+    sendEmail(env, lead, meta).catch(() => false),
+  ]);
+
+  const ok = telegram || email;
+  if (ok) rememberDelivery(id, { telegram, email });
+  return json(
+    {
+      ok,
+      id,
+      delivered: { telegram, email },
+      ...(ok ? {} : { error: 'delivery_failed' }),
+    },
+    ok ? 200 : 502,
+    cors,
+  );
 }
 
 export async function onRequestOptions(context) {
-  const origin = context.request.headers.get('Origin') || '';
-  const headers = {
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
-    'Access-Control-Max-Age': '86400',
-    Vary: 'Origin',
-  };
-  if (ALLOWED_ORIGINS.includes(origin)) headers['Access-Control-Allow-Origin'] = origin;
-  return new Response(null, { status: 204, headers });
+  return new Response(null, {
+    status: 204,
+    headers: corsHeaders(context.request.headers.get('Origin') || ''),
+  });
 }

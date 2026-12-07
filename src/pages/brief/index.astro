@@ -1,0 +1,696 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import BriefQuestions from '../../components/BriefQuestions.astro';
+import Icon from '../../components/Icon.astro';
+import site from '../../data/site.json';
+import { BUSINESS_DETAIL_SLUGS, serviceFormGroups } from '../../data/services';
+import { breadcrumbSchema } from '../../lib/schema';
+
+const baseUrl = Astro.site ?? Astro.url.origin;
+const base = import.meta.env.BASE_URL;
+const crumbs = [
+  { label: 'Главная', href: '/' },
+  { label: 'Бриф', href: '/brief/' },
+];
+
+const jsonLd = [breadcrumbSchema(baseUrl, crumbs)];
+const groups = serviceFormGroups('all');
+const endpoint = (import.meta.env.PUBLIC_LEAD_ENDPOINT ?? 'https://iva-lead.nazadnem.workers.dev').trim();
+const endpointFallback = (import.meta.env.PUBLIC_LEAD_ENDPOINT_FALLBACK ?? `${base}api/lead`).trim();
+const turnstileSitekey = (import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? '').trim();
+const uid = `brief-${Math.random().toString(36).slice(2, 8)}`;
+const id = (name: string): string => `${uid}-${name}`;
+---
+
+<BaseLayout
+  title="Бриф на 15 минут — рассчитаем стоимость и предложим план | IVA"
+  description="Три коротких шага: задача, вводные и контакты. Никаких многотомных ТЗ — опишите задачу своими словами. После брифа назовём вилку стоимости и следующий шаг."
+  jsonLd={jsonLd}
+>
+  <section class="section brief-hero">
+    <div class="container">
+      <Breadcrumbs items={crumbs} />
+      <div class="brief-hero-grid">
+        <div class="brief-hero-copy" data-reveal>
+          <p class="eyebrow eyebrow--it">Бриф</p>
+          <h1>15 минут — и понятно, что делать дальше</h1>
+          <p>
+            ТЗ не нужно — опишите задачу своими словами. Зададим несколько вопросов, назовём вилку
+            стоимости и предложим следующий шаг. Если задача не наша — скажем сразу.
+          </p>
+          <ul class="brief-hero-points" role="list">
+            <li><Icon name="check" size={16} /> Три шага, около 3 минут</li>
+            <li><Icon name="check" size={16} /> Черновик сохраняется в браузере</li>
+            <li><Icon name="check" size={16} /> Ответ в течение 15 минут в рабочее время</li>
+          </ul>
+        </div>
+        <div class="brief-hero-note" data-reveal style="--reveal-delay: 80ms;">
+          <p class="brief-hero-note-label">Что будет после</p>
+          <p>
+            Смета, сроки и план работ — до старта. Без предоплаты за разговор и без «менеджер
+            свяжется с вами».
+          </p>
+          <a class="link-arrow" href={`${base}contacts/`}>
+            Или написать напрямую
+            <Icon name="arrow-up-right" size={17} />
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--surface brief-form-section">
+    <div class="container brief-layout">
+      <div class="brief-form-wrap">
+        <form
+          class="brief-form"
+          data-brief-form
+          data-endpoint={endpoint}
+          data-endpoint-fallback={endpointFallback}
+          data-telegram-url={site.telegramUrl}
+          data-email={site.email}
+          data-turnstile-sitekey={turnstileSitekey}
+          novalidate
+        >
+          <div class="brief-progress" aria-hidden="true">
+            <span class="brief-progress-bar" data-brief-progress></span>
+          </div>
+          <div class="brief-progress-meta">
+            <span data-brief-step-label>Шаг 1 из 3</span>
+            <span data-brief-step-title>Задача</span>
+          </div>
+
+          <div data-brief-body>
+            <fieldset class="brief-step" data-brief-step="1">
+              <legend class="sr-only">Шаг 1. Задача</legend>
+
+              <div class="field">
+                <span class="brief-field-label">Кто вы? <span class="req" aria-hidden="true">*</span></span>
+                <div class="segment-chips" role="radiogroup" aria-label="Сегмент">
+                  <label class="segment-chip">
+                    <input type="radio" name="segment" value="business" checked />
+                    <Icon name="briefcase" size={17} />
+                    Бизнесу
+                  </label>
+                  <label class="segment-chip">
+                    <input type="radio" name="segment" value="private" />
+                    <Icon name="home" size={17} />
+                    Частным клиентам
+                  </label>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for={id('service')}>Услуга <span class="req" aria-hidden="true">*</span></label>
+                <div class="select-wrap">
+                  <select id={id('service')} name="service" data-brief-service>
+                    <option value="">Выберите услугу</option>
+                    {
+                      groups.map((group) => (
+                        <optgroup label={group.label}>
+                          {group.items.map((service) => (
+                            <option
+                              value={service.slug}
+                              data-segment={service.segments.join(' ')}
+                              data-needs-site={BUSINESS_DETAIL_SLUGS.has(service.slug) ? 'true' : 'false'}
+                              data-label={service.title}
+                            >
+                              {service.title}
+                            </option>
+                          ))}
+                        </optgroup>
+                      ))
+                    }
+                    <option value="other" data-segment="business private" data-needs-site="false" data-label="Другое">
+                      Другое
+                    </option>
+                  </select>
+                  <Icon name="chevron-down" size={18} class="select-chevron" />
+                </div>
+                <p class="field-error" data-error-for="service" aria-live="polite"></p>
+              </div>
+
+              <div class="field">
+                <label for={id('message')}>Задача <span class="req" aria-hidden="true">*</span></label>
+                <textarea
+                  id={id('message')}
+                  name="message"
+                  rows="4"
+                  maxlength="2000"
+                  placeholder="Что происходит и какой результат нужен? Можно своими словами, без ТЗ."
+                ></textarea>
+                <p class="field-error" data-error-for="message" aria-live="polite"></p>
+              </div>
+            </fieldset>
+
+            <fieldset class="brief-step" data-brief-step="2" hidden>
+              <legend class="sr-only">Шаг 2. Вводные</legend>
+
+              <div class="brief-detail" data-brief-business>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for={id('scale')}>Масштаб <span class="req" aria-hidden="true">*</span></label>
+                    <div class="select-wrap">
+                      <select id={id('scale')} name="scale">
+                        <option value="">Выберите масштаб</option>
+                        <option value="1–5 человек">1–5 человек</option>
+                        <option value="6–20 человек">6–20 человек</option>
+                        <option value="21–50 человек">21–50 человек</option>
+                        <option value="Больше 50">Больше 50</option>
+                        <option value="Пока не знаю">Пока не знаю</option>
+                      </select>
+                      <Icon name="chevron-down" size={18} class="select-chevron" />
+                    </div>
+                    <p class="field-error" data-error-for="scale" aria-live="polite"></p>
+                  </div>
+
+                  <div class="field">
+                    <label for={id('site')}>
+                      Сайт или профиль
+                      <span class="optional" data-brief-site-hint>— если есть</span>
+                    </label>
+                    <input
+                      id={id('site')}
+                      type="text"
+                      name="site"
+                      placeholder="https://example.ru или @profile"
+                      maxlength="200"
+                      data-brief-site
+                    />
+                    <p class="field-hint" data-brief-site-note>
+                      Для SEO, рекламы и SMM ссылка обязательна — иначе нечего анализировать.
+                    </p>
+                    <p class="field-error" data-error-for="site" aria-live="polite"></p>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for={id('budget')}>Комфортная вилка бюджета <span class="optional">— необязательно</span></label>
+                  <div class="select-wrap">
+                    <select id={id('budget')} name="budget">
+                      <option value="">Пока не определились</option>
+                      <option value="До 30 000 ₽">До 30 000 ₽</option>
+                      <option value="30 000–70 000 ₽">30 000–70 000 ₽</option>
+                      <option value="70 000–150 000 ₽">70 000–150 000 ₽</option>
+                      <option value="Больше 150 000 ₽">Больше 150 000 ₽</option>
+                    </select>
+                    <Icon name="chevron-down" size={18} class="select-chevron" />
+                  </div>
+                </div>
+              </div>
+
+              <div class="brief-detail" data-brief-private hidden>
+                <p class="private-sla">
+                  <Icon name="clock" size={16} />
+                  Выезд: Екатеринбург и Свердловская область. Обычно в течение 2 часов после согласования.
+                </p>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for={id('format')}>Формат <span class="req" aria-hidden="true">*</span></label>
+                    <div class="select-wrap">
+                      <select id={id('format')} name="format">
+                        <option value="">Выберите формат</option>
+                        <option value="Выезд по Екатеринбургу">Выезд по Екатеринбургу</option>
+                        <option value="Удалённо">Удалённо</option>
+                        <option value="Привезу в мастерскую">Привезу в мастерскую</option>
+                      </select>
+                      <Icon name="chevron-down" size={18} class="select-chevron" />
+                    </div>
+                    <p class="field-error" data-error-for="format" aria-live="polite"></p>
+                  </div>
+
+                  <div class="field">
+                    <label for={id('district')}>Район <span class="req" aria-hidden="true">*</span></label>
+                    <input
+                      id={id('district')}
+                      type="text"
+                      name="district"
+                      placeholder="Например: Академический"
+                      maxlength="120"
+                    />
+                    <p class="field-error" data-error-for="district" aria-live="polite"></p>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label for={id('urgency')}>Срочность <span class="req" aria-hidden="true">*</span></label>
+                  <div class="select-wrap">
+                    <select id={id('urgency')} name="urgency">
+                      <option value="">Выберите срочность</option>
+                      <option value="Сегодня">Сегодня</option>
+                      <option value="На этой неделе">На этой неделе</option>
+                      <option value="Не срочно">Не срочно</option>
+                    </select>
+                    <Icon name="chevron-down" size={18} class="select-chevron" />
+                  </div>
+                  <p class="field-error" data-error-for="urgency" aria-live="polite"></p>
+                </div>
+              </div>
+            </fieldset>
+
+            <fieldset class="brief-step" data-brief-step="3" hidden>
+              <legend class="sr-only">Шаг 3. Контакты</legend>
+
+              <div class="form-grid">
+                <div class="field">
+                  <label for={id('name')}>Имя <span class="req" aria-hidden="true">*</span></label>
+                  <input
+                    id={id('name')}
+                    type="text"
+                    name="name"
+                    autocomplete="name"
+                    placeholder="Как к вам обращаться"
+                    maxlength="80"
+                  />
+                  <p class="field-error" data-error-for="name" aria-live="polite"></p>
+                </div>
+
+                <div class="field">
+                  <label for={id('contact')} data-contact-label>Email для ответа <span class="req" aria-hidden="true">*</span></label>
+                  <input
+                    id={id('contact')}
+                    type="text"
+                    name="contact"
+                    autocomplete="email"
+                    placeholder="you@example.ru"
+                    maxlength="120"
+                    data-contact-input
+                  />
+                  <p class="field-error" data-error-for="contact" aria-live="polite"></p>
+                </div>
+              </div>
+
+              <fieldset class="field channel-field">
+                <legend>Как удобнее ответить? <span class="req" aria-hidden="true">*</span></legend>
+                <div class="channel-chips" role="radiogroup" aria-label="Предпочтительный канал связи">
+                  <label class="channel-chip">
+                    <input type="radio" name="channel" value="email" checked />
+                    <Icon name="mail" size={17} />
+                    Email
+                  </label>
+                  <label class="channel-chip">
+                    <input type="radio" name="channel" value="telegram" />
+                    <Icon name="telegram" size={17} />
+                    Telegram
+                  </label>
+                  <label class="channel-chip">
+                    <input type="radio" name="channel" value="phone" />
+                    <Icon name="phone" size={17} />
+                    Телефон
+                  </label>
+                </div>
+              </fieldset>
+
+              <div class="consent-row">
+                <input id={id('consent')} type="checkbox" name="consent" />
+                <label for={id('consent')}>
+                  Даю согласие на обработку данных для ответа на заявку в соответствии с
+                  <a href={`${base}privacy/`}>политикой обработки персональных данных</a>.
+                </label>
+              </div>
+              <p class="field-error" data-error-for="consent" aria-live="polite"></p>
+            </fieldset>
+
+            <div class="honeypot" aria-hidden="true">
+              <label for={id('company')}>Компания</label>
+              <input id={id('company')} type="text" name="company" tabindex="-1" autocomplete="off" />
+            </div>
+            <input type="hidden" name="ts" value="" />
+            <input type="hidden" name="page" value="" />
+            <input type="hidden" name="turnstileToken" value="" />
+            <div class="turnstile" data-turnstile hidden></div>
+
+            <div class="brief-actions">
+              <button class="btn btn--secondary" type="button" data-brief-back hidden>
+                <Icon name="arrow-up" size={18} />
+                Назад
+              </button>
+              <button class="btn btn--primary" type="button" data-brief-next>
+                Дальше
+                <Icon name="arrow-right" size={18} />
+              </button>
+              <button class="btn btn--primary" type="submit" data-brief-submit hidden>
+                <span data-brief-submit-label>Отправить бриф</span>
+                <span class="spinner" aria-hidden="true"></span>
+                <Icon name="send" size={18} />
+              </button>
+            </div>
+
+            <p class="brief-save-note">
+              <Icon name="lock" size={14} />
+              Черновик хранится только в вашем браузере. На сервере заявка не сохраняется.
+            </p>
+          </div>
+
+          <div class="form-panel form-success" data-brief-success hidden tabindex="-1">
+            <span class="panel-icon panel-icon--ok"><Icon name="check" size={26} /></span>
+            <h2>Бриф отправлен</h2>
+            <p data-brief-success-text>Ответим в течение 15 минут в рабочее время.</p>
+            <dl class="success-facts">
+              <div>
+                <dt>Что отправили</dt>
+                <dd data-brief-composition>—</dd>
+              </div>
+              <div>
+                <dt>Куда доставлено</dt>
+                <dd data-brief-delivery>—</dd>
+              </div>
+            </dl>
+            <p class="success-sla" data-brief-sla hidden>
+              <Icon name="clock" size={15} />
+              По выезду в Екатеринбурге перезвоним, чтобы согласовать окно: обычно в течение 2 часов.
+            </p>
+            <a class="btn btn--tg btn--sm" data-telegram-fallback href={site.telegramUrl} target="_blank" rel="noopener noreferrer">
+              <Icon name="telegram" size={17} /> Продублировать в Telegram
+            </a>
+          </div>
+
+          <div class="form-panel form-error" data-brief-error hidden role="alert" tabindex="-1">
+            <span class="panel-icon panel-icon--wait"><Icon name="info" size={24} /></span>
+            <h2>Бриф не ушёл автоматически</h2>
+            <p data-brief-error-text>
+              Не будем делать вид, что всё отправилось. Данные сохранены — выберите удобный способ
+              передать заявку, вводить заново не нужно.
+            </p>
+            <div class="form-panel-actions form-panel-actions--three">
+              <button class="btn btn--secondary btn--sm" type="button" data-copy-lead>
+                <Icon name="copy" size={17} /> Скопировать текст
+              </button>
+              <a class="btn btn--tg btn--sm" data-telegram-fallback href={site.telegramUrl} target="_blank" rel="noopener noreferrer">
+                <Icon name="telegram" size={17} /> Написать в Telegram
+              </a>
+              <a class="btn btn--secondary btn--sm" data-mailto-lead href={`mailto:${site.email}`}>
+                <Icon name="mail" size={17} /> Отправить письмом
+              </a>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <aside class="brief-aside">
+        <BriefQuestions variant="compact" />
+      </aside>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .brief-hero {
+    padding-top: calc(var(--header-h) + clamp(28px, 5vw, 54px));
+  }
+
+  .brief-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+    gap: clamp(26px, 4vw, 52px);
+    align-items: start;
+    margin-top: 24px;
+  }
+
+  .brief-hero-copy h1 {
+    margin: 6px 0 14px;
+    font-size: clamp(1.9rem, 3.8vw, 3rem);
+  }
+
+  .brief-hero-copy > p:not(.eyebrow) {
+    max-width: 62ch;
+    color: var(--ink-soft);
+    font-size: 1rem;
+    line-height: 1.7;
+  }
+
+  .brief-hero-points {
+    display: grid;
+    gap: 8px;
+    margin-top: 18px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .brief-hero-points li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    color: var(--ink);
+    font-size: 0.88rem;
+  }
+
+  .brief-hero-points :global(svg) {
+    flex: 0 0 auto;
+    margin-top: 3px;
+    color: var(--ok);
+  }
+
+  .brief-hero-note {
+    padding: clamp(20px, 3vw, 28px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background:
+      radial-gradient(320px 220px at 100% 0%, var(--it-soft), transparent 72%),
+      var(--surface);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .brief-hero-note-label {
+    margin-bottom: 8px;
+    color: var(--it);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .brief-hero-note p:not(.brief-hero-note-label) {
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+
+  .brief-hero-note .link-arrow {
+    margin-top: 14px;
+  }
+
+  .brief-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+    gap: clamp(24px, 4vw, 48px);
+    align-items: start;
+  }
+
+  .brief-form-wrap {
+    min-width: 0;
+  }
+
+  .brief-form {
+    padding: clamp(20px, 3vw, 30px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+
+  .brief-progress {
+    height: 6px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: var(--surface-2);
+  }
+
+  .brief-progress-bar {
+    display: block;
+    height: 100%;
+    width: 33.333%;
+    border-radius: inherit;
+    background: linear-gradient(90deg, var(--it), var(--design));
+    transition: width 0.35s var(--ease);
+  }
+
+  .brief-progress-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 8px 0 20px;
+    color: var(--ink-soft);
+    font-size: 0.74rem;
+    font-weight: 600;
+  }
+
+  .brief-progress-meta [data-brief-step-title] {
+    color: var(--it);
+  }
+
+  .brief-step {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .brief-field-label {
+    color: var(--ink);
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  .segment-chips,
+  .channel-chips {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .channel-chips {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .segment-chip,
+  .channel-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 46px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: #fffdf9;
+    color: var(--ink-soft);
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      border-color 0.25s var(--ease),
+      background-color 0.25s var(--ease),
+      color 0.25s var(--ease);
+  }
+
+  .segment-chip input,
+  .channel-chip input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .segment-chip:has(input:checked),
+  .channel-chip:has(input:checked) {
+    border-color: var(--it);
+    background: var(--it-soft);
+    color: #1f43cc;
+  }
+
+  .segment-chip:has(input:focus-visible),
+  .channel-chip:has(input:focus-visible) {
+    outline: 3px solid rgba(46, 91, 255, 0.35);
+    outline-offset: 2px;
+  }
+
+  .brief-detail {
+    display: grid;
+    gap: 0;
+  }
+
+  .brief-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 8px;
+  }
+
+  .brief-actions .btn {
+    flex: 1 1 auto;
+  }
+
+  .brief-form .spinner {
+    display: none;
+    width: 17px;
+    height: 17px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: iva-spin 0.7s linear infinite;
+  }
+
+  .brief-form[data-state='loading'] [data-brief-submit] .spinner {
+    display: inline-block;
+  }
+
+  .brief-form[data-state='loading'] [data-brief-submit] :global(svg) {
+    display: none;
+  }
+
+  .brief-save-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    margin-top: 12px;
+    color: var(--ink-soft);
+    font-size: 0.72rem;
+    line-height: 1.45;
+  }
+
+  .brief-save-note :global(svg) {
+    flex: 0 0 auto;
+    margin-top: 1px;
+  }
+
+  .brief-aside {
+    position: sticky;
+    top: calc(var(--header-h) + 16px);
+  }
+
+  :global(.brief-form .form-panel h2) {
+    font-family: var(--font-display);
+    font-size: 1.3rem;
+  }
+
+  :global(.brief-form .form-panel > p) {
+    max-width: 46ch;
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+
+  :global(.brief-form .channel-field) {
+    margin: 0 0 14px;
+    padding: 0;
+    border: 0;
+  }
+
+  :global(.brief-form .channel-field legend) {
+    margin-bottom: 8px;
+    color: var(--ink);
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  @keyframes iva-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (max-width: 980px) {
+    .brief-hero-grid,
+    .brief-layout {
+      grid-template-columns: 1fr;
+    }
+
+    .brief-aside {
+      position: static;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .channel-chips {
+      grid-template-columns: 1fr;
+    }
+
+    .brief-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

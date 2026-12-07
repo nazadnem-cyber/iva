@@ -6,9 +6,13 @@ import LeadForm from './LeadForm.astro';
 interface Props {
   /** Preselect a service in the lead form (slug). */
   service?: string;
+  /** Which segment's services to offer in the form. */
+  audience?: 'all' | 'business' | 'private';
 }
 
-const { service } = Astro.props;
+const { service, audience = 'all' } = Astro.props;
+const base = import.meta.env.BASE_URL;
+const briefHref = service ? `${base}brief/?service=${service}` : `${base}brief/`;
 
 const points = [
   'Ответим в течение 15 минут в рабочее время',
@@ -28,7 +32,8 @@ const points = [
         <p class="cta-eyebrow">Заявка</p>
         <h2>Расскажите о задаче — вернёмся с планом</h2>
         <p class="cta-text">
-          Не нужно готовить техническое задание. Напишите, что происходит и какой результат нужен, — остальное разберём вместе.
+          ТЗ не нужно — опишите задачу своими словами. Напишите, что происходит и какой результат нужен,
+          — остальное разберём вместе.
         </p>
 
         <ul class="cta-points" role="list">
@@ -43,17 +48,17 @@ const points = [
         </ul>
 
         <div class="cta-actions">
+          <a class="btn btn--light" href={briefHref}>
+            Получить расчёт
+            <Icon name="arrow-right" size={19} />
+          </a>
           <a class="btn btn--tg" href={site.telegramUrl} target="_blank" rel="noopener noreferrer">
             <Icon name="telegram" size={19} />
             Написать в Telegram
           </a>
-          <a class="btn btn--wa" href={site.whatsappUrl} target="_blank" rel="noopener noreferrer">
-            <Icon name="whatsapp" size={19} />
-            WhatsApp
-          </a>
         </div>
 
-        <p class="cta-note">Или заполните форму — это займёт меньше минуты.</p>
+        <p class="cta-note">Или заполните короткую форму — это займёт меньше минуты.</p>
       </div>
 
       <div class="cta-form" data-reveal style="--reveal-delay: 120ms;">
@@ -61,6 +66,7 @@ const points = [
           heading="Оставить заявку"
           text="Ответим в течение 15 минут и предложим следующий шаг."
           service={service}
+          audience={audience}
         />
       </div>
     </div>

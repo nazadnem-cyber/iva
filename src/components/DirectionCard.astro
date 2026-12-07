@@ -1,6 +1,6 @@
 ---
 import type { Direction } from '../data/services';
-import { servicesByDirection } from '../data/services';
+import { servicesByDirectionForAudience } from '../data/services';
 import Icon from './Icon.astro';
 
 interface Props {
@@ -9,7 +9,7 @@ interface Props {
 }
 
 const { direction, index = 0 } = Astro.props;
-const items = servicesByDirection(direction.id).slice(0, 3);
+const items = servicesByDirectionForAudience(direction.id, 'business').slice(0, 3);
 ---
 
 <article

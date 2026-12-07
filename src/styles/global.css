@@ -505,25 +505,25 @@ b {
 }
 
 .btn--tg {
-  background: #2aabee;
+  background: #0d6ea8;
   color: #fff;
-  box-shadow: 0 12px 28px rgba(42, 171, 238, 0.28);
+  box-shadow: 0 12px 28px rgba(13, 110, 168, 0.28);
 }
 
 .btn--tg:hover {
-  background: #1f9ede;
-  box-shadow: 0 18px 36px rgba(42, 171, 238, 0.34);
+  background: #095f91;
+  box-shadow: 0 18px 36px rgba(13, 110, 168, 0.34);
 }
 
 .btn--wa {
-  background: #25d366;
+  background: #0f7a3d;
   color: #fff;
-  box-shadow: 0 12px 28px rgba(37, 211, 102, 0.26);
+  box-shadow: 0 12px 28px rgba(15, 122, 61, 0.26);
 }
 
 .btn--wa:hover {
-  background: #1fc35c;
-  box-shadow: 0 18px 36px rgba(37, 211, 102, 0.32);
+  background: #0b6633;
+  box-shadow: 0 18px 36px rgba(15, 122, 61, 0.32);
 }
 
 .btn--sm {

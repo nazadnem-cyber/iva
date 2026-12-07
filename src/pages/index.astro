@@ -12,7 +12,7 @@ import ServiceCard from '../components/ServiceCard.astro';
 import Steps from '../components/Steps.astro';
 import WhyUs from '../components/WhyUs.astro';
 import site from '../data/site.json';
-import { audiences, directions, services } from '../data/services';
+import { audiences, directions, servicesForAudience } from '../data/services';
 import { faq } from '../data/faq';
 import { faqSchema } from '../lib/schema';
 
@@ -21,6 +21,7 @@ const posts = (await getCollection('news'))
   .slice(0, 3);
 
 const jsonLd = [faqSchema(faq)];
+const businessServices = servicesForAudience('business');
 ---
 
 <BaseLayout
@@ -127,13 +128,13 @@ const jsonLd = [faqSchema(faq)];
   <section class="section section--surface catalog-section">
     <div class="container">
       <SectionHead
-        eyebrow="Каталог услуг"
+        eyebrow="Каталог для бизнеса"
         title="От ремонта принтера до сборки бренда"
-        text={`${services.length} услуги для частных клиентов, магазинов, офисов и локальных брендов. Начните с одной задачи — остальное подключим, когда будете готовы.`}
+        text={`${businessServices.length} услуг для магазинов, офисов, кафе, салонов и локальных брендов. Начните с одной задачи — остальное подключим, когда будете готовы.`}
       />
 
       <div class="catalog-grid">
-        {services.map((service, index) => <ServiceCard service={service} variant="compact" index={index} />)}
+        {businessServices.map((service, index) => <ServiceCard service={service} variant="compact" index={index} />)}
       </div>
 
       <div class="catalog-foot" data-reveal>
@@ -141,6 +142,27 @@ const jsonLd = [faqSchema(faq)];
         <a class="btn btn--secondary btn--sm" href={`${import.meta.env.BASE_URL}services/`}>
           Все услуги подробно
           <Icon name="arrow-right" size={17} />
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--tight private-link-section" aria-labelledby="private-link-title">
+    <div class="container">
+      <div class="private-link-panel" data-reveal>
+        <span class="private-link-icon"><Icon name="home" size={26} /></span>
+        <div class="private-link-copy">
+          <p class="eyebrow eyebrow--design">Частным клиентам</p>
+          <h2 id="private-link-title">Нужна помощь дома, а не в офисе?</h2>
+          <p>
+            Компьютерная помощь на дому, ремонт техники, настройка Wi-Fi, восстановление данных,
+            сайт-визитка, логотип, мерч и кастомизация — отдельный раздел с выездом по Екатеринбургу
+            и Свердловской области.
+          </p>
+        </div>
+        <a class="btn btn--secondary" href={`${import.meta.env.BASE_URL}private/`}>
+          Услуги для частных клиентов
+          <Icon name="arrow-right" size={18} />
         </a>
       </div>
     </div>
@@ -498,6 +520,47 @@ const jsonLd = [faqSchema(faq)];
     color: var(--design);
   }
 
+  .private-link-panel {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: clamp(16px, 3vw, 28px);
+    align-items: center;
+    padding: clamp(20px, 3.4vw, 34px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    background:
+      radial-gradient(420px 240px at 100% 0%, var(--design-soft), transparent 72%),
+      var(--surface);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .private-link-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 58px;
+    height: 58px;
+    border-radius: 16px;
+    background: var(--design-soft);
+    color: var(--design);
+  }
+
+  .private-link-copy h2 {
+    margin: 4px 0 7px;
+    font-size: clamp(1.25rem, 2.2vw, 1.7rem);
+  }
+
+  .private-link-copy > p:not(.eyebrow) {
+    max-width: 64ch;
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+
+  .private-link-panel .btn {
+    white-space: nowrap;
+  }
+
   @keyframes hero-in {
     from {
       opacity: 0;
@@ -535,6 +598,11 @@ const jsonLd = [faqSchema(faq)];
   @media (max-width: 860px) {
     .hero-grid {
       grid-template-columns: 1fr;
+    }
+
+    .private-link-panel {
+      grid-template-columns: 1fr;
+      justify-items: start;
     }
 
     .hero-visual {

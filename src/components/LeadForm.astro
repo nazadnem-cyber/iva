@@ -1,6 +1,6 @@
 ---
 import site from '../data/site.json';
-import { directions, servicesByDirection } from '../data/services';
+import { serviceFormGroups, type AudienceFilter } from '../data/services';
 import Icon from './Icon.astro';
 
 interface Props {
@@ -9,23 +9,34 @@ interface Props {
   text?: string;
   /** Slug of the service to preselect (used on service landing pages). */
   service?: string;
+  /** Which segment's services to offer in the select. */
+  audience?: AudienceFilter;
+  /** Show format / district / urgency fields for home visits. */
+  privateFields?: boolean;
 }
 
-const { compact = false, heading, text, service: selectedService } = Astro.props;
+const {
+  compact = false,
+  heading,
+  text,
+  service: selectedService,
+  audience = 'all',
+  privateFields = audience === 'private',
+} = Astro.props;
 
 const base = import.meta.env.BASE_URL;
 const endpoint = (import.meta.env.PUBLIC_LEAD_ENDPOINT ?? 'https://iva-lead.nazadnem.workers.dev').trim();
-// Same-origin Pages Function first in line as a fallback when the site is served
-// from a domain the worker is not allowed to receive requests from.
+// Same-origin Pages Function is the primary transport; the worker is the backup.
 const endpointFallback = (import.meta.env.PUBLIC_LEAD_ENDPOINT_FALLBACK ?? `${base}api/lead`).trim();
 const turnstileSitekey = (import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? '').trim();
 const uid = `lead-${Math.random().toString(36).slice(2, 8)}`;
 const id = (name: string): string => `${uid}-${name}`;
 
-const groups = directions.map((direction) => ({
-  ...direction,
-  items: servicesByDirection(direction.id),
-}));
+const groups = serviceFormGroups(audience);
+const initialLabel =
+  selectedService
+    ? groups.flatMap((group) => group.items).find((item) => item.slug === selectedService)?.title ?? ''
+    : '';
 ---
 
 <form
@@ -35,6 +46,7 @@ const groups = directions.map((direction) => ({
   data-endpoint={endpoint}
   data-endpoint-fallback={endpointFallback}
   data-telegram-url={site.telegramUrl}
+  data-email={site.email}
   data-turnstile-sitekey={turnstileSitekey}
   novalidate
 >
@@ -47,6 +59,28 @@ const groups = directions.map((direction) => ({
         </div>
       )
     }
+
+    <fieldset class="field channel-field">
+      <legend>Как удобнее ответить? <span class="req" aria-hidden="true">*</span></legend>
+      <div class="channel-chips" role="radiogroup" aria-label="Предпочтительный канал связи">
+        <label class="channel-chip">
+          <input type="radio" name="channel" value="email" checked />
+          <Icon name="mail" size={17} />
+          Email
+        </label>
+        <label class="channel-chip">
+          <input type="radio" name="channel" value="telegram" />
+          <Icon name="telegram" size={17} />
+          Telegram
+        </label>
+        <label class="channel-chip">
+          <input type="radio" name="channel" value="phone" />
+          <Icon name="phone" size={17} />
+          Телефон
+        </label>
+      </div>
+      <p class="field-error" data-error-for="channel" aria-live="polite"></p>
+    </fieldset>
 
     <div class="form-grid">
       <div class="field">
@@ -65,45 +99,101 @@ const groups = directions.map((direction) => ({
       </div>
 
       <div class="field">
-        <label for={id('contact')}>Телефон или email <span class="req" aria-hidden="true">*</span></label>
+        <label for={id('contact')} data-contact-label>Email для ответа <span class="req" aria-hidden="true">*</span></label>
         <input
           id={id('contact')}
           type="text"
           name="contact"
-          autocomplete="tel"
-          inputmode="text"
-          placeholder="+7 900 000-00-00, email или @ник"
+          autocomplete="email"
+          inputmode="email"
+          placeholder="you@example.ru"
           maxlength="120"
           required
+          data-contact-input
           aria-describedby={id('contact-error')}
         />
+        <p class="field-hint" data-contact-hint>Пришлём смету и уточнения на почту.</p>
         <p class="field-error" id={id('contact-error')} data-error-for="contact" aria-live="polite"></p>
       </div>
     </div>
 
     <div class="field">
-      <label for={id('service')}>Услуга</label>
-      <div class="select-wrap">
-        <select id={id('service')} name="service">
-          <option value="">Выберите направление или услугу</option>
-          {
-            groups.map((group) => (
-              <optgroup label={group.label}>
-                <option value={group.id} data-label={`${group.label} — комплексно`}>
-                  {group.label} — комплексно
-                </option>
-                {group.items.map((service) => (
-                  <option value={service.slug} data-label={service.title} selected={service.slug === selectedService}>
-                    {service.title}
-                  </option>
-                ))}
-              </optgroup>
-            ))
-          }
-          <option value="other" data-label="Другое">Другое</option>
-        </select>
-        <Icon name="chevron-down" size={18} class="select-chevron" />
+      <label for={id('service-search')}>Услуга</label>
+
+      <div class="service-native">
+        <div class="select-wrap">
+          <select id={id('service')} data-service-native aria-label="Услуга">
+            <option value="">Выберите услугу</option>
+            {
+              groups.map((group) => (
+                <optgroup label={group.label}>
+                  {group.items.map((service) => (
+                    <option value={service.slug} selected={service.slug === selectedService}>
+                      {service.title}
+                    </option>
+                  ))}
+                </optgroup>
+              ))
+            }
+            <option value="other">Другое</option>
+          </select>
+          <Icon name="chevron-down" size={18} class="select-chevron" />
+        </div>
       </div>
+
+      <div class="service-combo" data-service-combo>
+        <button
+          type="button"
+          class="combo-trigger"
+          data-combo-trigger
+          aria-haspopup="listbox"
+          aria-expanded="false"
+          aria-controls={id('service-list')}
+        >
+          <span data-combo-label>{initialLabel || 'Выберите услугу или направление'}</span>
+          <Icon name="chevron-down" size={18} />
+        </button>
+        <div class="combo-pop" data-combo-pop hidden>
+          <input
+            id={id('service-search')}
+            type="search"
+            class="combo-search"
+            placeholder="Начните вводить: сайт, реклама, Wi-Fi…"
+            data-combo-search
+            autocomplete="off"
+          />
+          <ul class="combo-list" id={id('service-list')} role="listbox" aria-label="Услуги" data-combo-list>
+            {
+              groups.map((group) => (
+                <li class="combo-group" role="presentation">
+                  <span class="combo-group-label">{group.label}</span>
+                  <ul role="presentation">
+                    {group.items.map((service) => (
+                      <li
+                        role="option"
+                        tabindex="-1"
+                        data-value={service.slug}
+                        data-label={service.title}
+                        aria-selected={service.slug === selectedService}
+                      >
+                        {service.title}
+                      </li>
+                    ))}
+                  </ul>
+                </li>
+              ))
+            }
+            <li class="combo-group" role="presentation">
+              <span class="combo-group-label">Другое</span>
+              <ul role="presentation">
+                <li role="option" tabindex="-1" data-value="other" data-label="Другое">Другое</li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <input type="hidden" name="service" value={selectedService ?? ''} data-service-value />
     </div>
 
     <div class="field">
@@ -113,11 +203,59 @@ const groups = directions.map((direction) => ({
         name="message"
         rows="4"
         maxlength="2000"
-        placeholder="Коротко о задаче: что происходит и какой результат нужен"
+        placeholder="Что происходит и какой результат нужен? Например: «Принтер в кафе не печатает чеки, на экране ошибка»"
         aria-describedby={id('message-error')}
       ></textarea>
       <p class="field-error" id={id('message-error')} data-error-for="message" aria-live="polite"></p>
     </div>
+
+    {
+      privateFields && (
+        <div class="private-fields" data-private-fields>
+          <p class="private-fields-title">Детали для выезда или удалённой работы</p>
+          <div class="form-grid">
+            <div class="field">
+              <label for={id('format')}>Формат</label>
+              <div class="select-wrap">
+                <select id={id('format')} name="format">
+                  <option value="">Выберите формат</option>
+                  <option value="Выезд по Екатеринбургу">Выезд по Екатеринбургу</option>
+                  <option value="Удалённо">Удалённо</option>
+                  <option value="Привезу в мастерскую">Привезу в мастерскую</option>
+                </select>
+                <Icon name="chevron-down" size={18} class="select-chevron" />
+              </div>
+            </div>
+            <div class="field">
+              <label for={id('district')}>Район <span class="optional">— необязательно</span></label>
+              <input
+                id={id('district')}
+                type="text"
+                name="district"
+                placeholder="Например: Академический"
+                maxlength="120"
+              />
+            </div>
+            <div class="field">
+              <label for={id('urgency')}>Срочность</label>
+              <div class="select-wrap">
+                <select id={id('urgency')} name="urgency">
+                  <option value="">Выберите срочность</option>
+                  <option value="Сегодня">Сегодня</option>
+                  <option value="На этой неделе">На этой неделе</option>
+                  <option value="Не срочно">Не срочно</option>
+                </select>
+                <Icon name="chevron-down" size={18} class="select-chevron" />
+              </div>
+            </div>
+          </div>
+          <p class="private-sla">
+            <Icon name="clock" size={15} />
+            Выезд по Екатеринбургу: в течение 2 часов после согласования. Работаем с 8:00 до 23:00.
+          </p>
+        </div>
+      )
+    }
 
     <div class="consent-row">
       <input id={id('consent')} type="checkbox" name="consent" required aria-describedby={id('consent-error')} />
@@ -139,16 +277,23 @@ const groups = directions.map((direction) => ({
     <div class="turnstile" data-turnstile hidden></div>
 
     <div class="form-error" data-form-error hidden role="alert" tabindex="-1">
-      <p class="form-error-title"><Icon name="info" size={18} /> Не получилось отправить</p>
-      <p data-form-error-text>Напишите нам напрямую — ответим в течение 15 минут.</p>
-      <div class="form-panel-actions">
+      <p class="form-error-title"><Icon name="info" size={18} /> Заявка не ушла автоматически</p>
+      <p data-form-error-text>
+        Не будем делать вид, что всё отправилось. Данные сохранены в этой форме — выберите удобный способ
+        передать заявку, вводить заново не нужно.
+      </p>
+      <div class="form-panel-actions form-panel-actions--three">
+        <button class="btn btn--secondary btn--sm" type="button" data-copy-lead>
+          <Icon name="copy" size={17} /> Скопировать текст
+        </button>
         <a class="btn btn--tg btn--sm" data-telegram-fallback href={site.telegramUrl} target="_blank" rel="noopener noreferrer">
-          <Icon name="telegram" size={17} /> Telegram
+          <Icon name="telegram" size={17} /> Написать в Telegram
         </a>
-        <a class="btn btn--wa btn--sm" href={site.whatsappUrl} target="_blank" rel="noopener noreferrer">
-          <Icon name="whatsapp" size={17} /> WhatsApp
+        <a class="btn btn--secondary btn--sm" data-mailto-lead href={`mailto:${site.email}`}>
+          <Icon name="mail" size={17} /> Отправить письмом
         </a>
       </div>
+      <p class="form-error-hint">Если формы нет под рукой — просто напишите в Telegram, мы ответим в течение {site.responseTime}.</p>
     </div>
 
     <button class="btn btn--primary btn--block form-submit" type="submit" data-submit>
@@ -165,11 +310,25 @@ const groups = directions.map((direction) => ({
 
   <div class="form-panel form-success" data-form-success hidden tabindex="-1">
     <span class="panel-icon panel-icon--ok"><Icon name="check" size={26} /></span>
-    <h3>Заявка почти ушла!</h3>
-    <p data-form-success-text>Ответим в течение {site.responseTime}. Если удобнее — напишите нам сразу в мессенджер, так быстрее.</p>
+    <h3>Заявка отправлена</h3>
+    <p data-form-success-text>Ответим в течение {site.responseTime} в рабочее время.</p>
+    <dl class="success-facts">
+      <div>
+        <dt>Что отправили</dt>
+        <dd data-success-composition>—</dd>
+      </div>
+      <div>
+        <dt>Куда доставлено</dt>
+        <dd data-success-delivery>—</dd>
+      </div>
+    </dl>
+    <p class="success-sla" data-success-sla hidden>
+      <Icon name="clock" size={15} />
+      По выездным задачам в Екатеринбурге перезвоним, чтобы согласовать окно: обычно в течение 2 часов.
+    </p>
     <div class="form-panel-actions">
       <a class="btn btn--tg btn--sm" data-telegram-fallback href={site.telegramUrl} target="_blank" rel="noopener noreferrer">
-        <Icon name="telegram" size={17} /> Отправить в Telegram
+        <Icon name="telegram" size={17} /> Продублировать в Telegram
       </a>
       <a class="btn btn--wa btn--sm" href={site.whatsappUrl} target="_blank" rel="noopener noreferrer">
         <Icon name="whatsapp" size={17} /> WhatsApp
@@ -275,6 +434,295 @@ const groups = directions.map((direction) => ({
   .optional {
     color: var(--ink-soft);
     font-weight: 400;
+  }
+
+  .field-hint {
+    margin-top: -2px;
+    color: var(--ink-soft);
+    font-size: 0.72rem;
+    line-height: 1.35;
+  }
+
+  .channel-field {
+    margin: 0 0 16px;
+    padding: 0;
+    border: 0;
+  }
+
+  .channel-field legend {
+    margin-bottom: 8px;
+    padding: 0;
+    color: var(--ink);
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  .channel-chips {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .channel-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 46px;
+    padding: 0 10px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: #fffdf9;
+    color: var(--ink-soft);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      border-color 0.25s var(--ease),
+      background-color 0.25s var(--ease),
+      color 0.25s var(--ease);
+  }
+
+  .channel-chip input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .channel-chip:has(input:checked) {
+    border-color: var(--it);
+    background: var(--it-soft);
+    color: #1f43cc;
+  }
+
+  .channel-chip:has(input:focus-visible) {
+    outline: 3px solid rgba(46, 91, 255, 0.35);
+    outline-offset: 2px;
+  }
+
+  .service-native {
+    display: none;
+  }
+
+  .service-combo {
+    position: relative;
+  }
+
+  .combo-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    width: 100%;
+    min-height: 52px;
+    padding: 0 15px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fffdf9;
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.95rem;
+    text-align: left;
+    cursor: pointer;
+  }
+
+  .combo-trigger:hover {
+    border-color: rgba(46, 91, 255, 0.4);
+  }
+
+  .combo-trigger[aria-expanded='true'] {
+    border-color: rgba(46, 91, 255, 0.6);
+    box-shadow: 0 0 0 4px rgba(46, 91, 255, 0.11);
+  }
+
+  .combo-trigger span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .combo-trigger :global(svg) {
+    flex: 0 0 auto;
+    color: var(--ink-soft);
+  }
+
+  .combo-pop {
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    z-index: 30;
+    width: 100%;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface);
+    box-shadow: 0 20px 50px rgba(24, 30, 60, 0.18);
+  }
+
+  .combo-search {
+    width: 100%;
+    min-height: 42px;
+    margin-bottom: 6px;
+    padding: 0 12px;
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    background: #fffdf9;
+    font: inherit;
+    font-size: 0.88rem;
+  }
+
+  .combo-list {
+    max-height: 280px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overscroll-behavior: contain;
+  }
+
+  .combo-group-label {
+    display: block;
+    padding: 8px 10px 4px;
+    color: var(--ink-soft);
+    font-size: 0.66rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .combo-list ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .combo-list [role='option'] {
+    display: block;
+    padding: 9px 10px;
+    border-radius: 8px;
+    color: var(--ink);
+    font-size: 0.86rem;
+    line-height: 1.35;
+    cursor: pointer;
+  }
+
+  .combo-list [role='option']:hover,
+  .combo-list [role='option']:focus-visible,
+  .combo-list [role='option'][aria-selected='true'] {
+    background: var(--it-soft);
+    color: var(--it);
+    outline: none;
+  }
+
+  .combo-list [role='option'][hidden] {
+    display: none;
+  }
+
+  .combo-group[hidden] {
+    display: none;
+  }
+
+  .private-fields {
+    margin: 4px 0 14px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--surface-2);
+  }
+
+  .private-fields-title {
+    margin-bottom: 10px;
+    color: var(--ink);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .private-fields .form-grid {
+    gap: 0 12px;
+  }
+
+  .private-sla {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    color: var(--it);
+    font-size: 0.76rem;
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .private-sla :global(svg) {
+    flex: 0 0 auto;
+    margin-top: 1px;
+  }
+
+  .success-facts {
+    display: grid;
+    gap: 8px;
+    width: 100%;
+    max-width: 420px;
+    margin: 4px 0;
+    text-align: left;
+  }
+
+  .success-facts > div {
+    display: grid;
+    gap: 2px;
+    padding: 10px 12px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    background: var(--surface-2);
+  }
+
+  .success-facts dt {
+    color: var(--ink-soft);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .success-facts dd {
+    margin: 0;
+    color: var(--ink);
+    font-size: 0.84rem;
+    line-height: 1.45;
+  }
+
+  .success-sla {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    max-width: 420px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--it-soft);
+    color: var(--it);
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.4;
+    text-align: left;
+  }
+
+  .success-sla :global(svg) {
+    flex: 0 0 auto;
+    margin-top: 1px;
+  }
+
+  .form-panel-actions--three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .form-error-hint {
+    color: var(--ink-soft);
+    font-size: 0.74rem;
+    line-height: 1.4;
+  }
+
+  .btn--secondary[data-copy-lead] {
+    color: var(--ink);
   }
 
   input[type='text'],
@@ -554,10 +1002,28 @@ const groups = directions.map((direction) => ({
     }
   }
 
+  @media (max-width: 760px) {
+    .service-native {
+      display: block;
+    }
+
+    .service-combo {
+      display: none;
+    }
+  }
+
   @media (max-width: 560px) {
     .form-grid {
       grid-template-columns: 1fr;
       gap: 0;
+    }
+
+    .channel-chips {
+      grid-template-columns: 1fr;
+    }
+
+    .form-panel-actions--three {
+      grid-template-columns: 1fr;
     }
 
     .lead-form {

@@ -1,0 +1,441 @@
+---
+import { getCollection, render } from 'astro:content';
+import type { CollectionEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import Icon from '../../components/Icon.astro';
+import { serviceBySlug } from '../../data/services';
+import { breadcrumbSchema } from '../../lib/schema';
+
+export async function getStaticPaths() {
+  const entries = await getCollection('cases');
+  return entries.map((entry) => ({
+    params: { slug: entry.id },
+    props: { entry },
+  }));
+}
+
+interface Props {
+  entry: CollectionEntry<'cases'>;
+}
+
+const { entry } = Astro.props;
+const { Content } = await render(entry);
+const base = import.meta.env.BASE_URL;
+const baseUrl = Astro.site ?? Astro.url.origin;
+const service = serviceBySlug(entry.data.service);
+const segmentLabel = entry.data.segment === 'private' ? 'Частным клиентам' : 'Бизнесу';
+
+const crumbs = [
+  { label: 'Главная', href: '/' },
+  { label: 'Кейсы', href: '/cases/' },
+  { label: entry.data.title, href: `/cases/${entry.id}/` },
+];
+
+const jsonLd = [breadcrumbSchema(baseUrl, crumbs)];
+const cover = entry.data.cover
+  ? entry.data.cover.startsWith('/')
+    ? `${base}${entry.data.cover.slice(1)}`
+    : entry.data.cover
+  : undefined;
+---
+
+<BaseLayout
+  title={`${entry.data.title} — кейс IVA`}
+  description={entry.data.description}
+  image={cover}
+  type="article"
+  jsonLd={jsonLd}
+>
+  <article class="case-page">
+    <header class="section case-hero">
+      <div class="container">
+        <Breadcrumbs items={crumbs} />
+        <div class="case-hero-grid">
+          <div class="case-hero-copy" data-reveal>
+            <p class="eyebrow eyebrow--it">Кейс · {segmentLabel}</p>
+            <h1>{entry.data.title}</h1>
+            <p class="case-lead">{entry.data.description}</p>
+            <div class="case-meta">
+              {service && (
+                <a class="chip chip--it" href={`${base}services/${service.slug}/`}>
+                  {service.title}
+                </a>
+              )}
+              <span class="chip chip--audience">Срок: {entry.data.term}</span>
+            </div>
+          </div>
+          <div class="case-summary" data-reveal style="--reveal-delay: 80ms;">
+            <p class="case-summary-label">Коротко</p>
+            <dl>
+              <div>
+                <dt>Задача</dt>
+                <dd>{entry.data.task}</dd>
+              </div>
+              <div>
+                <dt>Срок</dt>
+                <dd>{entry.data.term}</dd>
+              </div>
+              {service && (
+                <div>
+                  <dt>Услуга</dt>
+                  <dd><a href={`${base}services/${service.slug}/`}>{service.title}</a></dd>
+                </div>
+              )}
+            </dl>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="section section--surface case-section">
+      <div class="container case-content">
+        <div class="case-block" data-reveal>
+          <p class="case-block-label">01 · Задача</p>
+          <h2>Что нужно было решить</h2>
+          <p>{entry.data.task}</p>
+        </div>
+
+        <div class="case-block" data-reveal style="--reveal-delay: 70ms;">
+          <p class="case-block-label">02 · Решение</p>
+          <h2>Что сделали</h2>
+          <p>{entry.data.solution}</p>
+        </div>
+
+        {
+          entry.data.results.length > 0 && (
+            <div class="case-block" data-reveal style="--reveal-delay: 110ms;">
+              <p class="case-block-label">03 · Результат</p>
+              <h2>Цифры результата</h2>
+              <div class="result-grid">
+                {entry.data.results.map((result) => (
+                  <div class="result-card">
+                    <strong>{result.value}</strong>
+                    <span>{result.metric}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )
+        }
+
+        {
+          entry.data.gallery.length > 0 && (
+            <div class="case-block" data-reveal>
+              <p class="case-block-label">Галерея</p>
+              <div class="case-gallery">
+                {entry.data.gallery.map((image) => {
+                  const src = image.startsWith('/') ? `${base}${image.slice(1)}` : image;
+                  return <img src={src} alt="" loading="lazy" />;
+                })}
+              </div>
+            </div>
+          )
+        }
+
+        <div class="case-block case-body" data-reveal>
+          <Content />
+        </div>
+
+        {
+          entry.data.testimonial && (
+            <blockquote class="case-quote" data-reveal>
+              <p>«{entry.data.testimonial.quote}»</p>
+              <footer>
+                <strong>{entry.data.testimonial.author}</strong>
+                {entry.data.testimonial.role && <span>{entry.data.testimonial.role}</span>}
+              </footer>
+            </blockquote>
+          )
+        }
+      </div>
+    </section>
+
+    <section class="section case-cta-section">
+      <div class="container">
+        <div class="case-cta-panel" data-reveal>
+          <div>
+            <p class="eyebrow eyebrow--marketing">Похожая задача?</p>
+            <h2>Обсудим ваш случай</h2>
+            <p>Расскажите, что происходит и какой результат нужен. Ответим в течение 15 минут в рабочее время.</p>
+          </div>
+          <div class="case-cta-actions">
+            <a class="btn btn--primary" href={`${base}brief/?service=${entry.data.service}`}>
+              Получить расчёт
+              <Icon name="arrow-right" size={18} />
+            </a>
+            <a class="btn btn--secondary" href={`${base}contacts/?service=${entry.data.service}#lead`}>
+              Обсудить задачу
+              <Icon name="arrow-right" size={18} />
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </article>
+</BaseLayout>
+
+<style>
+  .case-hero {
+    padding-top: calc(var(--header-h) + clamp(28px, 5vw, 54px));
+  }
+
+  .case-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 0.8fr);
+    gap: clamp(26px, 4vw, 54px);
+    align-items: start;
+    margin-top: 24px;
+  }
+
+  .case-hero-copy h1 {
+    margin: 6px 0 14px;
+    font-size: clamp(1.9rem, 3.8vw, 3rem);
+  }
+
+  .case-lead {
+    max-width: 64ch;
+    color: var(--ink-soft);
+    font-size: 1rem;
+    line-height: 1.7;
+  }
+
+  .case-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: 18px;
+  }
+
+  .case-meta .chip {
+    text-decoration: none;
+  }
+
+  .case-summary {
+    padding: clamp(20px, 3vw, 28px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background:
+      radial-gradient(320px 220px at 100% 0%, var(--it-soft), transparent 72%),
+      var(--surface);
+    box-shadow: var(--shadow);
+  }
+
+  .case-summary-label {
+    margin-bottom: 12px;
+    color: var(--it);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .case-summary dl {
+    display: grid;
+    gap: 12px;
+  }
+
+  .case-summary dt {
+    color: var(--ink-soft);
+    font-size: 0.74rem;
+    font-weight: 600;
+  }
+
+  .case-summary dd {
+    margin: 3px 0 0;
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+
+  .case-summary a {
+    color: var(--it);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .case-content {
+    display: grid;
+    gap: clamp(26px, 4vw, 44px);
+    max-width: 900px;
+  }
+
+  .case-block-label {
+    margin-bottom: 6px;
+    color: var(--it);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .case-block h2 {
+    margin-bottom: 10px;
+    font-size: clamp(1.3rem, 2.4vw, 1.8rem);
+  }
+
+  .case-block > p:not(.case-block-label) {
+    color: var(--ink-soft);
+    font-size: 0.98rem;
+    line-height: 1.7;
+  }
+
+  .case-body :global(p),
+  .case-body :global(li) {
+    color: var(--ink-soft);
+    font-size: 0.98rem;
+    line-height: 1.7;
+  }
+
+  .case-body :global(h2),
+  .case-body :global(h3) {
+    margin: 22px 0 8px;
+    font-family: var(--font-display);
+  }
+
+  .case-body :global(ul),
+  .case-body :global(ol) {
+    padding-left: 20px;
+  }
+
+  .case-body :global(img) {
+    width: 100%;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+  }
+
+  .case-body :global(a) {
+    color: var(--it);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .result-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 16px;
+  }
+
+  .result-card {
+    display: grid;
+    gap: 4px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .result-card strong {
+    color: var(--it);
+    font-family: var(--font-display);
+    font-size: clamp(1.3rem, 2.4vw, 1.8rem);
+    line-height: 1.1;
+  }
+
+  .result-card span {
+    color: var(--ink-soft);
+    font-size: 0.8rem;
+    line-height: 1.4;
+  }
+
+  .case-gallery {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+
+  .case-gallery img {
+    width: 100%;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+  }
+
+  .case-quote {
+    margin: 0;
+    padding: clamp(20px, 3vw, 28px);
+    border-left: 4px solid var(--it);
+    border-radius: var(--radius);
+    background: var(--surface);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .case-quote p {
+    font-size: 1.02rem;
+    line-height: 1.65;
+  }
+
+  .case-quote footer {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 12px;
+    color: var(--ink-soft);
+    font-size: 0.82rem;
+  }
+
+  .case-quote strong {
+    color: var(--ink);
+  }
+
+  .case-cta-panel {
+    display: grid;
+    grid-template-columns: minmax(0, 1.2fr) auto;
+    gap: 24px;
+    align-items: center;
+    padding: clamp(22px, 4vw, 38px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    background:
+      radial-gradient(480px 280px at 0% 0%, rgba(46, 91, 255, 0.08), transparent 66%),
+      var(--surface);
+    box-shadow: var(--shadow);
+  }
+
+  .case-cta-panel h2 {
+    margin: 4px 0 8px;
+    font-size: clamp(1.4rem, 2.6vw, 2rem);
+  }
+
+  .case-cta-panel > div > p:not(.eyebrow) {
+    max-width: 52ch;
+    color: var(--ink-soft);
+    font-size: 0.94rem;
+    line-height: 1.6;
+  }
+
+  .case-cta-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+  }
+
+  @media (max-width: 900px) {
+    .case-hero-grid,
+    .case-cta-panel {
+      grid-template-columns: 1fr;
+    }
+
+    .result-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .result-grid,
+    .case-gallery {
+      grid-template-columns: 1fr;
+    }
+
+    .case-cta-actions {
+      display: grid;
+      width: 100%;
+      grid-template-columns: 1fr;
+    }
+
+    .case-cta-actions .btn {
+      width: 100%;
+    }
+  }
+</style>

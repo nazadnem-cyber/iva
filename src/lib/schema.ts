@@ -20,14 +20,33 @@ function areaServed(): Schema[] {
 }
 
 function audienceLabel(service: Service): string {
-  if (service.audience.length > 1) return 'Бизнесу и частным клиентам';
-  return service.audience[0] === 'private' ? 'Частным клиентам' : 'Бизнесу';
+  if (service.segments.length > 1) return 'Бизнесу и частным клиентам';
+  return service.segments[0] === 'private' ? 'Частным клиентам' : 'Бизнесу';
 }
 
-/** Parse the first number from a price label such as "1 500 ₽/мес". */
-function priceValue(priceFrom: string): number | undefined {
-  const match = priceFrom.replace(/\s/g, '').match(/(\d+)/);
-  return match ? Number(match[1]) : undefined;
+/** Offer with the entry price and, for monthly services, the MON unit code. */
+function offerSchema(service: Service, url: string): Schema {
+  return {
+    '@type': 'Offer',
+    priceCurrency: 'RUB',
+    price: service.priceValue,
+    minPrice: service.priceValue,
+    description: `от ${service.priceFrom}`,
+    availability: 'https://schema.org/InStock',
+    url,
+    ...(service.unit === 'мес'
+      ? {
+          priceSpecification: {
+            '@type': 'UnitPriceSpecification',
+            price: service.priceValue,
+            minPrice: service.priceValue,
+            priceCurrency: 'RUB',
+            unitCode: 'MON',
+            billingIncrement: 1,
+          },
+        }
+      : {}),
+  };
 }
 
 export function professionalServiceSchema(baseUrl: URL | string): Schema {
@@ -163,7 +182,6 @@ export function servicesSchema(baseUrl: URL | string, services: Service[]): Sche
     name: 'Услуги IVA',
     itemListElement: services.map((service, index) => {
       const url = new URL(`${base}services/${service.slug}/`, String(baseUrl)).href;
-      const price = priceValue(service.priceFrom);
 
       return {
         '@type': 'ListItem',
@@ -187,18 +205,7 @@ export function servicesSchema(baseUrl: URL | string, services: Service[]): Sche
             telephone: site.phoneHref,
             email: site.email,
           },
-          ...(price
-            ? {
-                offers: {
-                  '@type': 'Offer',
-                  priceCurrency: 'RUB',
-                  price,
-                  description: `от ${service.priceFrom}`,
-                  availability: 'https://schema.org/InStock',
-                  url,
-                },
-              }
-            : {}),
+          offers: offerSchema(service, url),
         },
       };
     }),
@@ -212,7 +219,6 @@ export function servicePageSchema(options: {
 }): Schema {
   const root = siteRoot(options.baseUrl);
   const url = new URL(`${base}services/${options.service.slug}/`, String(options.baseUrl)).href;
-  const price = priceValue(options.service.priceFrom);
 
   return {
     '@context': 'https://schema.org',
@@ -237,18 +243,7 @@ export function servicePageSchema(options: {
       telephone: site.phoneHref,
       email: site.email,
     },
-    ...(price
-      ? {
-          offers: {
-            '@type': 'Offer',
-            priceCurrency: 'RUB',
-            price,
-            description: `от ${options.service.priceFrom}`,
-            availability: 'https://schema.org/InStock',
-            url,
-          },
-        }
-      : {}),
+    offers: offerSchema(options.service, url),
   };
 }
 

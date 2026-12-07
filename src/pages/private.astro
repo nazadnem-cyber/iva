@@ -154,6 +154,11 @@ const formats = [
       <Breadcrumbs items={crumbs} />
     </Fragment>
 
+    <p class="visit-banner">
+      <Icon name="map-pin" size={17} />
+      Выезд: Екатеринбург и Свердловская область
+    </p>
+
     <div class="hero-actions">
       <a class="btn btn--primary" href="#lead">
         Вызвать мастера
@@ -314,7 +319,7 @@ const formats = [
     text="Если вашего вопроса нет — напишите в Telegram или WhatsApp. Отвечаем без скриптов."
   />
 
-  <CtaSection />
+  <CtaSection audience="private" />
 </BaseLayout>
 
 <style>
@@ -323,6 +328,20 @@ const formats = [
     flex-wrap: wrap;
     gap: 10px;
     margin-top: 8px;
+  }
+
+  .visit-banner {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 10px;
+    padding: 8px 12px;
+    border: 1px solid color-mix(in srgb, var(--it) 22%, var(--line));
+    border-radius: 10px;
+    background: var(--it-soft);
+    color: #1f43cc;
+    font-size: 0.78rem;
+    font-weight: 600;
   }
 
   .hero-card {

@@ -1,0 +1,201 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import CaseCard from '../../components/CaseCard.astro';
+import Icon from '../../components/Icon.astro';
+import { breadcrumbSchema } from '../../lib/schema';
+
+const baseUrl = Astro.site ?? Astro.url.origin;
+const base = import.meta.env.BASE_URL;
+const crumbs = [
+  { label: 'Главная', href: '/' },
+  { label: 'Кейсы', href: '/cases/' },
+];
+
+const cases = (await getCollection('cases')).sort(
+  (a, b) => (b.data.date?.valueOf() ?? 0) - (a.data.date?.valueOf() ?? 0),
+);
+
+const jsonLd = [breadcrumbSchema(baseUrl, crumbs)];
+const hasCases = cases.length > 0;
+---
+
+<BaseLayout
+  title="Кейсы IVA — как мы решаем задачи бизнеса и частных клиентов"
+  description="Разборы выполненных работ: задача, решение, результат и срок. Публикуем только с согласия клиентов — без выдуманных цифр и отзывов."
+  noindex={!hasCases}
+  jsonLd={jsonLd}
+>
+  <section class="section cases-hero">
+    <div class="container">
+      <Breadcrumbs items={crumbs} />
+      <div class="cases-hero-copy" data-reveal>
+        <p class="eyebrow eyebrow--it">Кейсы</p>
+        <h1>Задача → решение → результат</h1>
+        <p>
+          Здесь появятся разборы реальных работ: что просили, что сделали, сколько это заняло и что изменилось.
+          Публикуем только с согласия клиентов. Никаких выдуманных метрик, логотипов и отзывов.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  {
+    hasCases ? (
+      <section class="section section--surface cases-list">
+        <div class="container">
+          <div class="cases-grid">
+            {cases.map((entry, index) => <CaseCard entry={entry} index={index} />)}
+          </div>
+        </div>
+      </section>
+    ) : (
+      <section class="section section--surface cases-empty">
+        <div class="container">
+          <div class="empty-panel" data-reveal>
+            <span class="empty-icon"><Icon name="file-text" size={30} /></span>
+            <h2>Кейсы готовятся к публикации</h2>
+            <p>
+              Кейсы готовятся к публикации — добавим первые разборы после согласования с клиентами.
+              Пока расскажем о вашей задаче и предложим следующий шаг.
+            </p>
+            <div class="empty-actions">
+              <a class="btn btn--primary" href={`${base}contacts/#lead`}>
+                Обсудить задачу
+                <Icon name="arrow-right" size={18} />
+              </a>
+              <a class="btn btn--secondary" href={`${base}brief/`}>
+                Пройти бриф
+                <Icon name="arrow-right" size={18} />
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+    )
+  }
+
+  <section class="section cases-note-section">
+    <div class="container">
+      <div class="cases-note" data-reveal>
+        <Icon name="info" size={20} />
+        <p>
+          Хотите увидеть разбор до публикации? Напишите — расскажем про похожую задачу без чужих имён и цифр.
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
+
+<style>
+  .cases-hero {
+    padding-top: calc(var(--header-h) + clamp(34px, 6vw, 64px));
+  }
+
+  .cases-hero-copy {
+    max-width: 74ch;
+    margin-top: 26px;
+  }
+
+  .cases-hero-copy h1 {
+    margin: 6px 0 14px;
+    font-size: clamp(2rem, 4vw, 3.2rem);
+  }
+
+  .cases-hero-copy > p:not(.eyebrow) {
+    color: var(--ink-soft);
+    font-size: 1rem;
+    line-height: 1.7;
+  }
+
+  .cases-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .empty-panel {
+    display: grid;
+    justify-items: start;
+    gap: 12px;
+    max-width: 720px;
+    padding: clamp(24px, 4vw, 40px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-xl);
+    background:
+      radial-gradient(420px 260px at 100% 0%, var(--it-soft), transparent 72%),
+      var(--surface);
+    box-shadow: var(--shadow);
+  }
+
+  .empty-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 58px;
+    height: 58px;
+    border-radius: 16px;
+    background: var(--it-soft);
+    color: var(--it);
+  }
+
+  .empty-panel h2 {
+    font-size: clamp(1.4rem, 2.6vw, 2rem);
+  }
+
+  .empty-panel > p {
+    max-width: 58ch;
+    color: var(--ink-soft);
+    font-size: 0.96rem;
+    line-height: 1.65;
+  }
+
+  .empty-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 6px;
+  }
+
+  .cases-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 16px 18px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink-soft);
+    font-size: 0.88rem;
+    line-height: 1.55;
+  }
+
+  .cases-note :global(svg) {
+    flex: 0 0 auto;
+    margin-top: 1px;
+    color: var(--it);
+  }
+
+  @media (max-width: 900px) {
+    .cases-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .cases-grid {
+      grid-template-columns: 1fr;
+    }
+
+    .empty-actions {
+      display: grid;
+      width: 100%;
+      grid-template-columns: 1fr;
+    }
+
+    .empty-actions .btn {
+      width: 100%;
+    }
+  }
+</style>

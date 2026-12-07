@@ -1,0 +1,155 @@
+---
+import Icon from './Icon.astro';
+
+interface Props {
+  /** compact — для главной и карточек услуг, full — для начала /brief/ и /services/. */
+  variant?: 'compact' | 'full';
+}
+
+const { variant = 'full' } = Astro.props;
+const base = import.meta.env.BASE_URL;
+
+const questions = [
+  {
+    title: 'Задача',
+    text: 'Что нужно сделать и что уже пробовали.',
+  },
+  {
+    title: 'Масштаб',
+    text: 'Сколько страниц, товаров, площадок или устройств.',
+  },
+  {
+    title: 'Сроки',
+    text: 'Когда нужен запуск или результат.',
+  },
+  {
+    title: 'Бюджет',
+    text: 'Комфортная вилка и кто принимает решение.',
+  },
+  {
+    title: 'Ссылки и примеры',
+    text: 'Текущий сайт или профиль и примеры, которые нравятся.',
+  },
+];
+---
+
+<section class:list={['brief-questions', `brief-questions--${variant}`]} aria-labelledby="brief-questions-title">
+  <div class="brief-questions-head">
+    <p class="eyebrow eyebrow--it">Бриф 15 минут</p>
+    <h2 id="brief-questions-title">Что спросим на 15-минутном брифе</h2>
+    <p>Ничего готовить не нужно. Ответите своими словами — этого хватит, чтобы назвать вилку и следующий шаг.</p>
+  </div>
+
+  <ol class="brief-question-list" role="list">
+    {
+      questions.map((item, index) => (
+        <li>
+          <span class="brief-question-num">{String(index + 1).padStart(2, '0')}</span>
+          <div>
+            <strong>{item.title}</strong>
+            <p>{item.text}</p>
+          </div>
+        </li>
+      ))
+    }
+  </ol>
+
+  <a class="btn btn--primary btn--sm brief-questions-cta" href={`${base}brief/`}>
+    Пройти бриф
+    <Icon name="arrow-right" size={17} />
+  </a>
+</section>
+
+<style>
+  .brief-questions {
+    display: grid;
+    gap: 18px;
+    padding: clamp(22px, 3.4vw, 34px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background:
+      radial-gradient(420px 240px at 100% 0%, var(--it-soft), transparent 72%),
+      var(--surface);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .brief-questions--compact {
+    margin-top: 22px;
+  }
+
+  .brief-questions-head h2 {
+    margin: 4px 0 7px;
+    font-size: clamp(1.25rem, 2.2vw, 1.65rem);
+  }
+
+  .brief-questions-head > p:not(.eyebrow) {
+    max-width: 62ch;
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+    line-height: 1.55;
+  }
+
+  .brief-question-list {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 10px;
+    padding: 0;
+    list-style: none;
+  }
+
+  .brief-question-list li {
+    display: grid;
+    gap: 7px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.66);
+  }
+
+  .brief-question-num {
+    color: var(--it);
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+  }
+
+  .brief-question-list strong {
+    display: block;
+    margin-bottom: 3px;
+    font-size: 0.84rem;
+  }
+
+  .brief-question-list p {
+    color: var(--ink-soft);
+    font-size: 0.76rem;
+    line-height: 1.42;
+  }
+
+  .brief-questions-cta {
+    justify-self: start;
+  }
+
+  .brief-questions--compact .brief-question-list {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+
+  @media (max-width: 1024px) {
+    .brief-question-list,
+    .brief-questions--compact .brief-question-list {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 560px) {
+    .brief-question-list,
+    .brief-questions--compact .brief-question-list {
+      grid-template-columns: 1fr;
+    }
+
+    .brief-questions-cta {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+</style>

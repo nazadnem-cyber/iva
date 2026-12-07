@@ -1,0 +1,76 @@
+---
+import { getCollection } from 'astro:content';
+import CaseCard from './CaseCard.astro';
+import Icon from './Icon.astro';
+
+interface Props {
+  service: string;
+  basePath: string;
+}
+
+const { service, basePath } = Astro.props;
+const allCases = await getCollection('cases');
+const cases = allCases
+  .filter((entry) => entry.data.service === service)
+  .sort((a, b) => (b.data.date?.valueOf() ?? 0) - (a.data.date?.valueOf() ?? 0));
+---
+
+{
+  cases.length > 0 && (
+    <section class="section section--surface service-cases" aria-labelledby="service-cases-title">
+      <div class="container">
+        <div class="service-cases-head" data-reveal>
+          <div>
+            <p class="eyebrow eyebrow--it">Кейсы по услуге</p>
+            <h2 id="service-cases-title">Как это выглядело на практике</h2>
+          </div>
+          <a class="btn btn--secondary btn--sm" href={`${basePath}cases/`}>
+            Все кейсы
+            <Icon name="arrow-right" size={17} />
+          </a>
+        </div>
+        <div class="service-cases-grid">
+          {cases.map((entry, index) => <CaseCard entry={entry} index={index} />)}
+        </div>
+      </div>
+    </section>
+  )
+}
+
+<style>
+  .service-cases-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 20px;
+    margin-bottom: clamp(22px, 3vw, 32px);
+  }
+
+  .service-cases-head h2 {
+    margin-top: 2px;
+    font-size: clamp(1.4rem, 2.4vw, 1.9rem);
+  }
+
+  .service-cases-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  @media (max-width: 900px) {
+    .service-cases-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  @media (max-width: 640px) {
+    .service-cases-head {
+      flex-direction: column;
+      align-items: flex-start;
+    }
+
+    .service-cases-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+</style>

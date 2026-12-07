@@ -365,6 +365,14 @@ const rings = [
     }
   }
 
+  /* Desktop: lower the art so its top starts at the «сайт» heading line
+     instead of hanging above the first line of the title. */
+  @media (min-width: 1025px) {
+    .brain-stage {
+      transform: translateY(72px);
+    }
+  }
+
   @media (max-width: 560px) {
     .brain-stage {
       margin: 8px auto 0;

@@ -1,23 +1,36 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
+import BriefQuestions from '../components/BriefQuestions.astro';
+import ComparisonTable from '../components/ComparisonTable.astro';
 import CtaSection from '../components/CtaSection.astro';
 import Icon from '../components/Icon.astro';
 import PageHero from '../components/PageHero.astro';
 import ServiceCard from '../components/ServiceCard.astro';
-import { directions, services, servicesByDirection } from '../data/services';
+import { audiences, directions, services, servicesByDirectionForAudience } from '../data/services';
 import { breadcrumbSchema, servicesSchema } from '../lib/schema';
 
 const baseUrl = Astro.site ?? Astro.url.origin;
+const base = import.meta.env.BASE_URL;
 const crumbs = [
   { label: 'Главная', href: '/' },
   { label: 'Услуги', href: '/services/' },
 ];
 
-const jsonLd = [
-  servicesSchema(baseUrl, services),
-  breadcrumbSchema(baseUrl, crumbs),
-];
+const jsonLd = [servicesSchema(baseUrl, services), breadcrumbSchema(baseUrl, crumbs)];
+
+const catalog = audiences.map((audience) => ({
+  ...audience,
+  directions: directions
+    .map((direction) => ({
+      ...direction,
+      items: servicesByDirectionForAudience(direction.id, audience.id),
+    }))
+    .filter((direction) => direction.items.length > 0),
+}));
+
+const businessCount = services.filter((service) => service.segments.includes('business')).length;
+const privateCount = services.filter((service) => service.segments.includes('private')).length;
 ---
 
 <BaseLayout
@@ -35,11 +48,11 @@ const jsonLd = [
     </Fragment>
 
     <div class="hero-actions">
-      <a class="btn btn--primary" href="#pricing">
-        Рассчитать стоимость
+      <a class="btn btn--primary" href={`${base}brief/`}>
+        Получить расчёт
         <Icon name="arrow-right" size={19} />
       </a>
-      <a class="btn btn--secondary" href={`${import.meta.env.BASE_URL}private/`}>
+      <a class="btn btn--secondary" href={`${base}private/`}>
         <Icon name="home" size={19} />
         Частным клиентам
       </a>
@@ -48,7 +61,7 @@ const jsonLd = [
     <div slot="aside" class="hero-stats">
       <div class="hero-stat">
         <span>{services.length}</span>
-        <p>услуги в трёх направлениях</p>
+        <p>услуги в одной коллекции</p>
       </div>
       <div class="hero-stat">
         <span>15</span>
@@ -62,53 +75,90 @@ const jsonLd = [
   </PageHero>
 
   <div class="container">
-    <nav class="service-nav" aria-label="Направления услуг" data-reveal>
-      {
-        directions.map((direction) => (
-          <a href={`#${direction.id}`} style={`--accent: ${direction.color}; --accent-soft: ${direction.soft};`}>
-            <span class="nav-icon"><Icon name={direction.icon} size={19} /></span>
-            <span>
-              <strong>{direction.label}</strong>
-              <small>{servicesByDirection(direction.id).length} услуг</small>
-            </span>
-            <Icon name="arrow-right" size={17} />
-          </a>
-        ))
-      }
-    </nav>
+    <div class="catalog-switch" role="group" aria-label="Сегмент каталога" data-catalog-switch>
+      <button type="button" class="catalog-switch-btn is-active" data-catalog-target="business" aria-pressed="true">
+        Бизнесу
+        <small>{businessCount}</small>
+      </button>
+      <button type="button" class="catalog-switch-btn" data-catalog-target="private" aria-pressed="false">
+        Частным клиентам
+        <small>{privateCount}</small>
+      </button>
+    </div>
+    <p class="catalog-switch-note">
+      Выездная помощь на дому, ремонт техники и кастомизация — только в разделе «Частным клиентам». В B2B-ленте их нет.
+    </p>
   </div>
 
   {
-    directions.map((direction) => {
-      const items = servicesByDirection(direction.id);
-      return (
-        <section
-          class="section direction-section"
-          id={direction.id}
-          style={`--accent: ${direction.color}; --accent-soft: ${direction.soft};`}
-        >
-          <div class="container">
-            <div class="direction-head" data-reveal>
-              <span class="direction-icon icon-tile">
-                <Icon name={direction.icon} size={26} />
-              </span>
-              <div class="direction-head-text">
-                <p class="eyebrow">{direction.label}</p>
-                <h2>{direction.title}</h2>
-                <p class="lead">{direction.description}</p>
-              </div>
-              <span class="direction-count">{String(items.length).padStart(2, '0')} услуг</span>
-            </div>
+    catalog.map((audience) => (
+      <div
+        class="catalog-panel"
+        data-catalog-panel={audience.id}
+        id={`catalog-${audience.id}`}
+        hidden={audience.id !== 'business'}
+      >
+        <div class="container">
+          <nav class="service-nav" aria-label={`Направления услуг — ${audience.label}`} data-reveal>
+            {audience.directions.map((direction) => (
+              <a
+                href={`#${audience.id}-${direction.id}`}
+                style={`--accent: ${direction.color}; --accent-soft: ${direction.soft};`}
+              >
+                <span class="nav-icon"><Icon name={direction.icon} size={19} /></span>
+                <span>
+                  <strong>{direction.label}</strong>
+                  <small>{direction.items.length} услуг</small>
+                </span>
+                <Icon name="arrow-right" size={17} />
+              </a>
+            ))}
+          </nav>
+        </div>
 
-            <div class="services-grid">
-              {items.map((service, index) => (
-                <ServiceCard service={service} index={index} />
-              ))}
+        {audience.directions.map((direction) => (
+          <section
+            class="section direction-section"
+            id={`${audience.id}-${direction.id}`}
+            style={`--accent: ${direction.color}; --accent-soft: ${direction.soft};`}
+          >
+            <div class="container">
+              <div class="direction-head" data-reveal>
+                <span class="direction-icon icon-tile">
+                  <Icon name={direction.icon} size={26} />
+                </span>
+                <div class="direction-head-text">
+                  <p class="eyebrow">{direction.label}</p>
+                  <h2>{direction.title}</h2>
+                  <p class="lead">{direction.description}</p>
+                </div>
+                <span class="direction-count">{String(direction.items.length).padStart(2, '0')} услуг</span>
+              </div>
+
+              {audience.id === 'private' && direction.id === 'it' && (
+                <p class="private-visit-line">
+                  <Icon name="map-pin" size={17} />
+                  Выезд: Екатеринбург и Свердловская область
+                </p>
+              )}
+
+              <div class="services-grid">
+                {direction.items.map((service, index) => (
+                  <ServiceCard service={service} index={index} />
+                ))}
+              </div>
+
+              {direction.id === 'marketing' && (
+                <ComparisonTable kind="marketing" />
+              )}
+              {direction.id === 'it' && (
+                <ComparisonTable kind="web" />
+              )}
             </div>
-          </div>
-        </section>
-      );
-    })
+          </section>
+        ))}
+      </div>
+    ))
   }
 
   <section class="section section--tight pricing-section" id="pricing">
@@ -118,7 +168,7 @@ const jsonLd = [
           <p class="eyebrow eyebrow--marketing">Стоимость</p>
           <h2>Стоимость рассчитаем за 15 минут после короткого брифа</h2>
           <p>
-            Не называем цену наугад: она зависит от объёма, срочности и состояния задачи. За 15 минут разберёмся в вводных и пришлём понятную вилку. Если поймём, что задача не наша — скажем сразу.
+            Цены «от» — порог входа по каждой услуге. Итоговую смету фиксируем после брифа, до старта работ.
           </p>
           <ul class="pricing-points" role="list">
             <li><Icon name="check" size={16} /> Фиксируем объём и сроки в смете</li>
@@ -127,7 +177,7 @@ const jsonLd = [
           </ul>
         </div>
         <div class="pricing-actions">
-          <a class="btn btn--primary" href={`${import.meta.env.BASE_URL}contacts/#lead-form`}>
+          <a class="btn btn--primary" href={`${base}brief/`}>
             Получить расчёт
             <Icon name="arrow-right" size={19} />
           </a>
@@ -138,6 +188,12 @@ const jsonLd = [
           <p>Ответим в течение 15 минут в рабочее время.</p>
         </div>
       </div>
+    </div>
+  </section>
+
+  <section class="section section--surface brief-section">
+    <div class="container">
+      <BriefQuestions />
     </div>
   </section>
 
@@ -182,7 +238,7 @@ const jsonLd = [
   }
 
   .hero-stat:nth-child(2) span {
-    color: var(--marketing);
+    color: #d94a1a;
   }
 
   .hero-stat:nth-child(3) span {
@@ -193,6 +249,70 @@ const jsonLd = [
     color: var(--ink-soft);
     font-size: 0.82rem;
     line-height: 1.4;
+  }
+
+  .catalog-switch {
+    display: inline-flex;
+    gap: 6px;
+    padding: 5px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .catalog-switch-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 0.88rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition:
+      background-color 0.25s var(--ease),
+      color 0.25s var(--ease);
+  }
+
+  .catalog-switch-btn small {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--ink-soft);
+    font-size: 0.7rem;
+  }
+
+  .catalog-switch-btn.is-active {
+    background: var(--it);
+    color: #fff;
+  }
+
+  .catalog-switch-btn.is-active small {
+    background: rgba(12, 20, 60, 0.32);
+    color: #fff;
+  }
+
+  .catalog-switch-note {
+    max-width: 76ch;
+    margin: 10px 0 0 6px;
+    color: var(--ink-soft);
+    font-size: 0.78rem;
+    line-height: 1.45;
+  }
+
+  .catalog-panel {
+    margin-top: clamp(16px, 2.4vw, 24px);
   }
 
   .service-nav {
@@ -310,6 +430,20 @@ const jsonLd = [
     white-space: nowrap;
   }
 
+  .private-visit-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: -12px 0 20px;
+    padding: 10px 13px;
+    border: 1px solid color-mix(in srgb, var(--it) 22%, var(--line));
+    border-radius: 10px;
+    background: var(--it-soft);
+    color: var(--it);
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
   .services-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -376,6 +510,10 @@ const jsonLd = [
     text-align: center;
   }
 
+  .brief-section {
+    padding-top: clamp(36px, 5vw, 56px);
+  }
+
   @media (max-width: 980px) {
     .service-nav {
       grid-template-columns: 1fr;
@@ -420,6 +558,18 @@ const jsonLd = [
 
     .hero-stats {
       width: 100%;
+    }
+
+    .catalog-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      width: 100%;
+      border-radius: var(--radius-lg);
+    }
+
+    .catalog-switch-btn {
+      justify-content: center;
+      border-radius: var(--radius);
     }
   }
 </style>

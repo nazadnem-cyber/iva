@@ -1,0 +1,260 @@
+---
+import { comparisons, comparisonServices, type ComparisonKind } from '../data/comparisons';
+import { PRICE_FOOTNOTE, serviceUnitLabel } from '../data/services';
+import Icon from './Icon.astro';
+
+interface Props {
+  kind: ComparisonKind;
+  /** Slug of the service whose card hosts the table — its column is highlighted. */
+  current?: string;
+}
+
+const { kind, current } = Astro.props;
+const comparison = comparisons[kind];
+const items = comparisonServices(kind);
+const base = import.meta.env.BASE_URL;
+
+function cellValue(row: (typeof comparison.rows)[number], slug: string): string {
+  if (row.price) {
+    const service = items.find((item) => item.slug === slug);
+    return service ? `от ${service.priceFrom}` : '—';
+  }
+  if (row.unit) {
+    const service = items.find((item) => item.slug === slug);
+    return service ? serviceUnitLabel(service) : '—';
+  }
+  return row.values?.[slug] ?? '—';
+}
+---
+
+<section class="comparison" id={`comparison-${kind}`} aria-labelledby={`comparison-${kind}-title`}>
+  <div class="comparison-head" data-reveal>
+    <p class="eyebrow eyebrow--marketing">Сравнение</p>
+    <h2 id={`comparison-${kind}-title`}>{comparison.title}</h2>
+    <p>{comparison.lead}</p>
+  </div>
+
+  <div class="table-scroll" data-reveal tabindex="0" role="region" aria-label={comparison.title}>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col" class="corner">Что сравниваем</th>
+          {
+            items.map((service) => (
+              <th scope="col" class:list={[{ 'is-current': service.slug === current }]}>
+                <a href={`${base}services/${service.slug}/`}>{service.title}</a>
+              </th>
+            ))
+          }
+        </tr>
+      </thead>
+      <tbody>
+        {
+          comparison.rows.map((row) => (
+            <tr>
+              <th scope="row">{row.label}</th>
+              {items.map((service) => (
+                <td class:list={[{ 'is-current': service.slug === current }]}>
+                  {row.price ? (
+                    <span class="cell-price">от {service.priceFrom}</span>
+                  ) : row.unit ? (
+                    serviceUnitLabel(service)
+                  ) : (
+                    cellValue(row, service.slug)
+                  )}
+                </td>
+              ))}
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <p class="comparison-footnote">
+    <Icon name="info" size={15} />
+    {PRICE_FOOTNOTE}. Строки «Цена от» и «Формат оплаты» берутся из каталога услуг.
+  </p>
+
+  {
+    current && (
+      <div class="comparison-cta">
+        <a class="btn btn--primary btn--sm" href={`${base}brief/?service=${current}`}>
+          Получить расчёт
+          <Icon name="arrow-right" size={17} />
+        </a>
+        <a class="btn btn--secondary btn--sm" href={`${base}contacts/?service=${current}#lead`}>
+          Обсудить задачу
+          <Icon name="arrow-right" size={17} />
+        </a>
+      </div>
+    )
+  }
+</section>
+
+<style>
+  .comparison {
+    margin-top: clamp(34px, 5vw, 54px);
+  }
+
+  .comparison-head {
+    max-width: 74ch;
+    margin-bottom: 18px;
+  }
+
+  .comparison-head h2 {
+    margin: 4px 0 8px;
+    font-size: clamp(1.35rem, 2.4vw, 1.9rem);
+  }
+
+  .comparison-head > p:not(.eyebrow) {
+    color: var(--ink-soft);
+    font-size: 0.94rem;
+    line-height: 1.6;
+  }
+
+  .table-scroll {
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-xs);
+    -webkit-overflow-scrolling: touch;
+  }
+
+  table {
+    width: 100%;
+    min-width: 820px;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.84rem;
+    line-height: 1.45;
+  }
+
+  th,
+  td {
+    padding: 13px 14px;
+    border-bottom: 1px solid var(--line);
+    border-left: 1px solid var(--line);
+    text-align: left;
+    vertical-align: top;
+  }
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background: var(--surface-2);
+    color: var(--ink);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  thead th a {
+    text-decoration: underline;
+    text-decoration-color: rgba(46, 91, 255, 0.28);
+    text-underline-offset: 3px;
+  }
+
+  thead th a:hover {
+    color: var(--it);
+  }
+
+  tbody th {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    width: 168px;
+    min-width: 168px;
+    background: var(--surface-2);
+    color: var(--ink);
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+
+  thead th:first-child {
+    left: 0;
+    z-index: 3;
+  }
+
+  th:first-child,
+  td:first-child {
+    border-left: 0;
+  }
+
+  tbody tr:last-child th,
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  .corner {
+    width: 168px;
+    min-width: 168px;
+  }
+
+  .is-current {
+    background: color-mix(in srgb, var(--it-soft) 70%, var(--surface));
+  }
+
+  tbody th {
+    background: var(--surface-2);
+  }
+
+  .cell-price {
+    color: var(--ink);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  .comparison-footnote {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    margin-top: 10px;
+    color: var(--ink-soft);
+    font-size: 0.74rem;
+    line-height: 1.45;
+  }
+
+  .comparison-footnote :global(svg) {
+    flex: 0 0 auto;
+    margin-top: 1px;
+    color: var(--it);
+  }
+
+  .comparison-cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin-top: 16px;
+  }
+
+  @media (max-width: 640px) {
+    table {
+      min-width: 720px;
+      font-size: 0.8rem;
+    }
+
+    th,
+    td {
+      padding: 11px 12px;
+    }
+
+    tbody th,
+    .corner {
+      width: 132px;
+      min-width: 132px;
+    }
+
+    .comparison-cta {
+      display: grid;
+      grid-template-columns: 1fr;
+    }
+
+    .comparison-cta .btn {
+      width: 100%;
+    }
+  }
+</style>
