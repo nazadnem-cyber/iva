@@ -895,11 +895,20 @@ function resetForm(form: HTMLFormElement): void {
 }
 
 function deliveryLabel(delivered: unknown): string {
-  const data = delivered as { telegram?: boolean; email?: boolean } | null | undefined;
+  const data = delivered as { telegram?: boolean; email?: boolean; actions?: boolean } | null | undefined;
   const channels: string[] = [];
   if (data?.telegram) channels.push('Telegram');
   if (data?.email) channels.push('email');
-  return channels.length > 0 ? channels.join(' и ') : 'сервер';
+  if (channels.length > 0) return channels.join(' и ');
+  // The GitHub Actions transport only confirms that the dispatch was accepted,
+  // not which channel delivered the lead. Say so instead of inventing one.
+  if (data?.actions) return 'сервис доставки';
+  return 'сервер';
+}
+
+function isQueuedDelivery(delivered: unknown): boolean {
+  const data = delivered as { actions?: boolean } | null | undefined;
+  return data?.actions === true;
 }
 
 function channelLabel(value: unknown): string {
@@ -929,6 +938,11 @@ function showLeadSuccess(
   if (delivery) delivery.textContent = deliveryLabel(delivered);
   const sla = form.querySelector<HTMLElement>('[data-success-sla]');
   if (sla) sla.hidden = !form.querySelector('[data-private-fields]');
+  const successText = form.querySelector<HTMLElement>('[data-form-success-text]');
+  if (successText && isQueuedDelivery(delivered)) {
+    successText.textContent =
+      'Заявка принята и передана в сервис доставки. Ответим в течение 15 минут в рабочее время. Если ответа нет, продублируйте её в Telegram — текст уже готов.';
+  }
 
   showFormPanel(form, 'success');
 }
@@ -1575,9 +1589,13 @@ interface DeliveryResult {
   delivered?: unknown;
 }
 
-async function postLeadJson(url: string, payload: Record<string, unknown>): Promise<DeliveryResult> {
+async function postLeadJson(
+  url: string,
+  payload: Record<string, unknown>,
+  timeoutMs = 12_000,
+): Promise<DeliveryResult> {
   const controller = new AbortController();
-  const timer = window.setTimeout(() => controller.abort(), 12_000);
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(url, {
       method: 'POST',
@@ -1628,21 +1646,25 @@ async function deliverLead(
   //    Cloudflare Pages, fast 404 on GitHub Pages.
   const sameOrigin = (form.dataset.endpointFallback ?? '').trim();
   if (sameOrigin) {
-    const result = await postLeadJson(new URL(sameOrigin, window.location.origin).href, payload);
+    const result = await postLeadJson(new URL(sameOrigin, window.location.origin).href, payload, 9_000);
     if (result.ok) return result;
   }
 
-  // 2. GitHub Actions dispatch: reachable from Russian networks where
-  //    Cloudflare and Telegram APIs are blocked.
-  if (await dispatchToGithub(payload)) {
-    return { ok: true, delivered: { telegram: true, email: false } };
-  }
-
-  // 3. Cross-origin Worker: also supports POST JSON.
+  // 2. Cross-origin Worker: delivers to Telegram and email and reports the
+  //    real channels. On Russian networks it is often unreachable, so give it
+  //    a short timeout and fall through to the Actions relay quickly.
   const worker = (form.dataset.endpoint ?? '').trim();
   if (worker) {
-    const result = await postLeadJson(worker, payload);
+    const result = await postLeadJson(worker, payload, 8_000);
     if (result.ok) return result;
+  }
+
+  // 3. GitHub Actions dispatch: reachable from Russian networks where
+  //    Cloudflare and Telegram APIs are blocked. The workflow itself retries
+  //    the Worker and then Telegram directly, so an accepted dispatch is a
+  //    real hand-off, but not yet a per-channel delivery receipt.
+  if (await dispatchToGithub(payload)) {
+    return { ok: true, delivered: { actions: true } };
   }
 
   return { ok: false };
@@ -1976,6 +1998,11 @@ function showBriefSuccess(
   if (delivery) delivery.textContent = deliveryLabel(delivered);
   const sla = form.querySelector<HTMLElement>('[data-brief-sla]');
   if (sla) sla.hidden = payload.segment !== 'private';
+  const successText = form.querySelector<HTMLElement>('[data-brief-success-text]');
+  if (successText && isQueuedDelivery(delivered)) {
+    successText.textContent =
+      'Бриф принят и передан в сервис доставки. Ответим в течение 15 минут в рабочее время. Если ответа нет, продублируйте заявку в Telegram — текст уже готов.';
+  }
 
   setFormState(form, 'success');
   reachGoal('lead_submit');

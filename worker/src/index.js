@@ -16,7 +16,9 @@ function json(data, status, extraHeaders = {}) {
 function corsHeaders(origin, allowed) {
   const headers = {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    // The client sends Idempotency-Key; without it the browser preflight
+    // fails and the Worker is never called.
+    'Access-Control-Allow-Headers': 'Content-Type, Idempotency-Key',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
   };
@@ -80,19 +82,35 @@ async function verifyTurnstile(env, token, ip) {
   }
 }
 
-async function sendTelegram(env, lead) {
-  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return false;
+function leadLines(lead, meta = {}) {
+  const details = [];
+  if (lead.segment === 'private') details.push('Сегмент: частным клиентам');
+  else if (lead.segment === 'business') details.push('Сегмент: бизнесу');
+  if (lead.scale) details.push(`Масштаб: ${lead.scale}`);
+  if (lead.site) details.push(`Сайт: ${lead.site}`);
+  if (lead.budget) details.push(`Бюджет: ${lead.budget}`);
+  if (lead.format) details.push(`Формат: ${lead.format}`);
+  if (lead.district) details.push(`Район: ${lead.district}`);
+  if (lead.urgency) details.push(`Срочность: ${lead.urgency}`);
+  if (lead.channel) details.push(`Канал ответа: ${lead.channel}`);
 
-  const lines = [
-    'Новая заявка с сайта IVA',
+  return [
+    meta.kind === 'brief' ? 'Новая заявка с брифа IVA' : 'Новая заявка с сайта IVA',
     '',
     `Имя: ${lead.name}`,
     `Контакт: ${lead.contact}`,
     `Услуга: ${lead.service || 'не выбрана'}`,
+    ...details,
     `Сообщение: ${lead.message || '—'}`,
     `Страница: ${lead.page || '—'}`,
     `Время: ${new Date(lead.ts).toISOString()}`,
   ];
+}
+
+async function sendTelegram(env, lead, meta = {}) {
+  if (!env.TELEGRAM_BOT_TOKEN || !env.TELEGRAM_CHAT_ID) return false;
+
+  const lines = leadLines(lead, meta);
 
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
@@ -139,14 +157,39 @@ async function getZohoAccessToken(env) {
   return typeof data.access_token === 'string' ? data.access_token : null;
 }
 
-async function sendEmail(env, lead) {
+async function sendEmail(env, lead, meta = {}) {
+  if (!env.MAIL_TO) return false;
+
+  const content = leadLines(lead, meta).join('\n');
+  const subject =
+    meta.kind === 'brief'
+      ? `Бриф с сайта IVA — ${lead.name}`
+      : `Заявка с сайта IVA — ${lead.name}`;
+
+  // 1. Cloudflare Email Service binding (wrangler.toml [[send_email]]).
+  //    No external credentials; on the free plan it can send to verified
+  //    destination addresses such as MAIL_TO.
+  if (env.EMAIL && typeof env.EMAIL.send === 'function') {
+    try {
+      await env.EMAIL.send({
+        to: env.MAIL_TO,
+        from: env.MAIL_FROM || 'site@ivaviva.ru',
+        subject,
+        text: content,
+      });
+      return true;
+    } catch (error) {
+      console.error('Cloudflare email failed:', error?.code || error?.message || String(error));
+    }
+  }
+
+  // 2. Zoho Mail API fallback (if the account is configured later).
   if (
     !env.ZOHO_CLIENT_ID ||
     !env.ZOHO_CLIENT_SECRET ||
     !env.ZOHO_REFRESH_TOKEN ||
     !env.ZOHO_ACCOUNT_ID ||
-    !env.ZOHO_FROM_ADDRESS ||
-    !env.MAIL_TO
+    !env.ZOHO_FROM_ADDRESS
   ) {
     return false;
   }
@@ -156,19 +199,6 @@ async function sendEmail(env, lead) {
     if (!token) return false;
 
     const mailDomain = env.ZOHO_MAIL_DOMAIN || 'mail.zoho.com';
-    const content = [
-      'Новая заявка с сайта IVA',
-      '',
-      `Имя: ${lead.name}`,
-      `Контакт: ${lead.contact}`,
-      `Услуга: ${lead.service || 'не выбрана'}`,
-      '',
-      'Сообщение:',
-      lead.message || '—',
-      '',
-      `Страница: ${lead.page || '—'}`,
-      `Время: ${new Date(lead.ts).toISOString()}`,
-    ].join('\n');
 
     const response = await fetchWithTimeout(
       `https://${mailDomain}/api/accounts/${encodeURIComponent(env.ZOHO_ACCOUNT_ID)}/messages`,
@@ -181,7 +211,7 @@ async function sendEmail(env, lead) {
         body: JSON.stringify({
           fromAddress: env.ZOHO_FROM_ADDRESS,
           toAddress: env.MAIL_TO,
-          subject: `Заявка с сайта IVA — ${lead.name}`,
+          subject,
           content,
           mailFormat: 'plaintext',
         }),
@@ -223,17 +253,26 @@ export default {
         message: clean(params.get('message'), 2000),
         page: clean(params.get('page'), 300),
         ts: Number(params.get('ts')),
+        channel: clean(params.get('channel'), 40),
       };
-      const ok =
+      const valid =
         lead.name.length >= 2 &&
         isValidContact(lead.contact) &&
         Number.isFinite(lead.ts) &&
         Date.now() - lead.ts <= MAX_FORM_AGE_MS &&
         clean(params.get('company'), 200) === '' &&
-        params.get('consent') === 'true' &&
-        (await sendTelegram(env, lead).catch(() => false));
+        params.get('consent') === 'true';
+      let delivered = { telegram: false, email: false };
+      if (valid) {
+        const [telegram, email] = await Promise.all([
+          sendTelegram(env, lead).catch(() => false),
+          sendEmail(env, lead).catch(() => false),
+        ]);
+        delivered = { telegram, email };
+      }
+      const ok = delivered.telegram || delivered.email;
       if (params.get('format') === 'json') {
-        return json({ ok }, ok ? 200 : 502, { 'Access-Control-Allow-Origin': '*' });
+        return json({ ok, delivered }, ok ? 200 : 502, { 'Access-Control-Allow-Origin': '*' });
       }
       const location = `${SITE_BACK}?lead=${ok ? 'ok' : 'fail'}#lead`;
       return new Response(null, { status: 302, headers: { Location: location, 'Cache-Control': 'no-store' } });
@@ -308,19 +347,33 @@ export default {
     const human = await verifyTurnstile(env, turnstileToken, ip);
     if (!human) return respond({ ok: false }, 400);
 
-    const lead = { name, contact, service, message, page, ts };
-    const email = sendEmail(env, lead).catch(() => false);
-    const telegramOk = await sendTelegram(env, lead).catch(() => false);
+    const lead = {
+      name,
+      contact,
+      service,
+      message,
+      page,
+      ts,
+      segment: clean(payload.segment, 20),
+      scale: clean(payload.scale, 120),
+      site: clean(payload.site, 200),
+      budget: clean(payload.budget, 120),
+      format: clean(payload.format, 120),
+      district: clean(payload.district, 120),
+      urgency: clean(payload.urgency, 120),
+      channel: clean(payload.channel, 40),
+    };
+    const meta = { kind: payload.kind === 'brief' ? 'brief' : 'lead' };
+    const email = sendEmail(env, lead, meta).catch(() => false);
+    const telegramOk = await sendTelegram(env, lead, meta).catch(() => false);
 
-    if (telegramOk) {
-      if (typeof ctx?.waitUntil === 'function') ctx.waitUntil(email);
-      return respond({ ok: true }, 200);
-    }
-
+    // Wait for email too (with a ceiling), so the response reports exactly
+    // which channels delivered and the visitor is not promised too much.
     const emailOk = await Promise.race([
       email,
       new Promise((resolve) => setTimeout(() => resolve(false), 6000)),
     ]);
-    return respond({ ok: emailOk }, emailOk ? 200 : 502);
+    const ok = telegramOk || emailOk;
+    return respond({ ok, delivered: { telegram: telegramOk, email: emailOk } }, ok ? 200 : 502);
   },
 };

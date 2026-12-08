@@ -5,15 +5,25 @@ account_id = "56acd1a72b31b3fbcac3b925a5f7f970"
 
 # Секреты (wrangler secret put):
 # TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID
-# ZOHO_CLIENT_ID, ZOHO_CLIENT_SECRET, ZOHO_REFRESH_TOKEN,
-# ZOHO_ACCOUNT_ID, ZOHO_FROM_ADDRESS, MAIL_TO
+# MAIL_TO — адрес, на который приходят заявки
+# ZOHO_* — необязательный резервный канал почты
 # TURNSTILE_SECRET — необязательно
+#
+# Почта по умолчанию идёт через Cloudflare Email Service (binding EMAIL).
+# Домен ivaviva.ru подключён к Email Sending, MAIL_TO подтверждён как
+# destination address. На бесплатном плане письма разрешены только на
+# подтверждённые адреса.
 #
 # Переменные (wrangler.toml [vars] или панель Cloudflare):
 # ALLOWED_ORIGINS — обязательный список origin через запятую, например
 #   "https://your-project.pages.dev,https://your-domain.com"
 # Пока список пуст, кросс-origin запросы отклоняются.
+# MAIL_FROM — отправитель писем, по умолчанию site@ivaviva.ru
 # ZOHO_ACCOUNTS_DOMAIN / ZOHO_MAIL_DOMAIN — необязательно, по умолчанию .com
 
 [vars]
 ALLOWED_ORIGINS = "https://ivaviva.ru,https://www.ivaviva.ru,https://iva-21y.pages.dev,https://nazadnem-cyber.github.io,http://localhost:4321"
+MAIL_FROM = "site@ivaviva.ru"
+
+[[send_email]]
+name = "EMAIL"

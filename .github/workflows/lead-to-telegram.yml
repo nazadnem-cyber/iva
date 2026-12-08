@@ -14,56 +14,114 @@ permissions:
 jobs:
   send:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
-      - name: Validate and send lead
+      - name: Deliver lead
         env:
           PAYLOAD: ${{ inputs.payload }}
           TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
+          WORKER_URL: https://iva-lead.nazadnem.workers.dev
         run: |
           node --input-type=module -e '
           let lead;
           try { lead = JSON.parse(process.env.PAYLOAD || "{}"); }
-          catch { process.exit(0); }
-          if (!lead || typeof lead !== "object" || Array.isArray(lead)) process.exit(0);
+          catch { process.exit(1); }
+          if (!lead || typeof lead !== "object" || Array.isArray(lead)) process.exit(1);
           const clean = (v) => String(v ?? "").trim();
           const name = clean(lead.name).slice(0, 80);
           const contact = clean(lead.contact).slice(0, 120);
-          if (name.length < 2 || !contact || clean(lead.company) !== "") process.exit(0);
+          if (name.length < 2 || !contact || clean(lead.company) !== "") process.exit(1);
           const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact);
           const telegramOk = /^@[a-zA-Z0-9_]{3,32}$/.test(contact);
           const digits = contact.replace(/\D/g, "");
           const phoneOk = digits.length >= 10 && digits.length <= 15;
-          if (!emailOk && !telegramOk && !phoneOk) process.exit(0);
+          if (!emailOk && !telegramOk && !phoneOk) process.exit(1);
           const ts = Number(lead.ts);
-          if (!Number.isFinite(ts) || Math.abs(Date.now() - ts) > 2 * 60 * 60 * 1000) process.exit(0);
-          const text = [
-            "Новая заявка с сайта IVA",
+          if (!Number.isFinite(ts) || Math.abs(Date.now() - ts) > 2 * 60 * 60 * 1000) process.exit(1);
+
+          const delivered = { telegram: false, email: false };
+
+          // 1. The Worker already knows how to deliver to Telegram and email
+          //    (Cloudflare Email Service with a Zoho fallback). GitHub runners
+          //    can reach Cloudflare even when the visitor cannot.
+          try {
+            const response = await fetch(process.env.WORKER_URL, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ ...lead, name, contact, consent: true, company: "", ts }),
+            });
+            const data = await response.json().catch(() => null);
+            if (data?.ok) {
+              delivered.telegram = data.delivered?.telegram === true;
+              delivered.email = data.delivered?.email === true;
+            } else {
+              console.error("Worker delivery failed:", response.status);
+            }
+          } catch (error) {
+            console.error("Worker request failed:", String(error));
+          }
+
+          // 2. Direct Telegram fallback: GitHub runners are in different
+          //    regions and occasionally cannot reach Telegram on the first try.
+          const lines = [
+            lead.kind === "brief" ? "Новая заявка с брифа IVA" : "Новая заявка с сайта IVA",
             "",
             `Имя: ${name}`,
             `Контакт: ${contact}`,
             `Услуга: ${clean(lead.service).slice(0, 120) || "не выбрана"}`,
+          ];
+          if (clean(lead.segment) === "private") lines.push("Сегмент: частным клиентам");
+          else if (clean(lead.segment) === "business") lines.push("Сегмент: бизнесу");
+          for (const [key, label] of [
+            ["scale", "Масштаб"],
+            ["site", "Сайт"],
+            ["budget", "Бюджет"],
+            ["format", "Формат"],
+            ["district", "Район"],
+            ["urgency", "Срочность"],
+            ["channel", "Канал ответа"],
+          ]) {
+            if (clean(lead[key])) lines.push(`${label}: ${clean(lead[key]).slice(0, 200)}`);
+          }
+          lines.push(
             `Сообщение: ${clean(lead.message).slice(0, 2000) || "—"}`,
             `Страница: ${clean(lead.page).slice(0, 300) || "—"}`,
             `Время: ${new Date().toISOString()}`,
-          ].join("\n");
-          const res = await fetch(
-            `https://api.telegram.org/bot${process.env.TG_TOKEN}/sendMessage`,
-            {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                chat_id: process.env.TG_CHAT,
-                text: text.slice(0, 4000),
-                disable_web_page_preview: true,
-              }),
-            },
           );
-          const data = await res.json().catch(() => null);
-          if (!res.ok || !data?.ok) {
-            console.error("Telegram delivery failed:", res.status);
+          const text = lines.join("\n").slice(0, 4000);
+
+          if (!delivered.telegram) {
+            for (let attempt = 1; attempt <= 3; attempt++) {
+              try {
+                const res = await fetch(
+                  `https://api.telegram.org/bot${process.env.TG_TOKEN}/sendMessage`,
+                  {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                      chat_id: process.env.TG_CHAT,
+                      text,
+                      disable_web_page_preview: true,
+                    }),
+                  },
+                );
+                const data = await res.json().catch(() => null);
+                if (res.ok && data?.ok) {
+                  delivered.telegram = true;
+                  break;
+                }
+                console.error(`Telegram attempt ${attempt} failed:`, res.status);
+              } catch (error) {
+                console.error(`Telegram attempt ${attempt} failed:`, String(error));
+              }
+              await new Promise((resolve) => setTimeout(resolve, attempt * 3000));
+            }
+          }
+
+          console.log("Delivery:", JSON.stringify(delivered));
+          if (!delivered.telegram && !delivered.email) {
+            console.error("No delivery channel confirmed");
             process.exit(1);
           }
-          console.log("Lead delivered to Telegram");
           '
