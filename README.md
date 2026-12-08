@@ -100,7 +100,7 @@ scripts/             # генерация og.png и robots.txt
 
 ## Воркер заявок (`worker/`)
 
-Принимает только `POST application/json`, проверяет CORS по `ALLOWED_ORIGINS`, длины полей, согласие, honeypot и timestamp (от 3 секунд до 2 часов). Параллельно отправляет заявку в Telegram и на почту через `Promise.allSettled`. Возвращает `{ "ok": true }`, если доставлено хотя бы в один канал, и `{ "ok": false }`, если оба канала упали. Тело заявки не логируется и нигде не сохраняется: ни KV, ни D1, ни R2, ни Queues.
+Принимает только `POST application/json`, проверяет CORS по `ALLOWED_ORIGINS`, длины полей, согласие, honeypot и timestamp (от 3 секунд до 2 часов). Отправляет заявку в Telegram и на почту параллельно и возвращает `{ "ok": true, "delivered": { "telegram": …, "email": … } }`, где `ok` — доставлено хотя бы в один канал. Тело заявки не логируется и нигде не сохраняется: ни KV, ни D1, ни R2, ни Queues.
 
 ### 1. Telegram-бот
 
@@ -112,7 +112,22 @@ scripts/             # генерация og.png и robots.txt
    Найдите `"chat":{"id":...}` — это `TELEGRAM_CHAT_ID`.
 5. Для канала: добавьте бота администратором и используйте id вида `-100...` или `@username` канала.
 
-### 2. Zoho Mail
+### 2. Почта
+
+Основной канал — **Cloudflare Email Service**. В `worker/wrangler.toml` подключён binding
+`[[send_email]] name = "EMAIL"`, домен `ivaviva.ru` добавлен в Email Sending, а адрес из `MAIL_TO`
+(`nazadnem@gmail.com`) подтверждён как destination address. Дополнительные секреты не нужны.
+
+На бесплатном плане Cloudflare отправляет письма только на подтверждённые адреса, поэтому при
+смене получателя сначала добавьте и подтвердите его в панели Cloudflare (Email Service →
+Destination addresses), затем обновите секрет `MAIL_TO`. Отправитель задаётся переменной
+`MAIL_FROM` (по умолчанию `site@ivaviva.ru`).
+
+Если Cloudflare Email Service вернул ошибку, воркер пробует Zoho Mail API — но только когда заданы
+все секреты `ZOHO_*`. Пока они не заданы, резервный канал просто пропускается, а заявка всё равно
+уходит в Telegram.
+
+#### Резервный канал: Zoho Mail
 
 Нужен аккаунт Zoho Mail с доступом к API.
 
@@ -134,7 +149,7 @@ curl -H "Authorization: Zoho-oauthtoken ACCESS_TOKEN" \
 
 5. В ответе найдите `accountId` — это `ZOHO_ACCOUNT_ID`.
 
-**Важно про домен.** Пока домен не подтверждён в Zoho, отправляйте письма с адреса на `@zoho.com` и укажите его в `ZOHO_FROM_ADDRESS`. После подтверждения домена можно переключить `ZOHO_FROM_ADDRESS` на адрес вашего домена. Если Zoho ещё не настроен, воркер продолжит работать через Telegram — просто письма не будут уходить.
+**Важно про домен.** Пока домен не подтверждён в Zoho, отправляйте письма с адреса на `@zoho.com` и укажите его в `ZOHO_FROM_ADDRESS`. После подтверждения домена можно переключить `ZOHO_FROM_ADDRESS` на адрес вашего домена. Если Zoho не настроен, почта всё равно уходит через Cloudflare Email Service — Zoho нужен только как резерв.
 
 Для европейского дата-центра Zoho используйте `ZOHO_ACCOUNTS_DOMAIN=accounts.zoho.eu` и `ZOHO_MAIL_DOMAIN=mail.zoho.eu`. Для Индии — `.in`.
 
@@ -150,19 +165,20 @@ npx wrangler deploy
 ```bash
 npx wrangler secret put TELEGRAM_BOT_TOKEN
 npx wrangler secret put TELEGRAM_CHAT_ID
+npx wrangler secret put MAIL_TO
+# необязательные секреты резервного канала Zoho:
 npx wrangler secret put ZOHO_CLIENT_ID
 npx wrangler secret put ZOHO_CLIENT_SECRET
 npx wrangler secret put ZOHO_REFRESH_TOKEN
 npx wrangler secret put ZOHO_ACCOUNT_ID
 npx wrangler secret put ZOHO_FROM_ADDRESS
-npx wrangler secret put MAIL_TO
 # необязательно:
 npx wrangler secret put TURNSTILE_SECRET
 ```
 
-Переменные `ALLOWED_ORIGINS` (обязательно), `ZOHO_ACCOUNTS_DOMAIN`, `ZOHO_MAIL_DOMAIN` задаются в `wrangler.toml` или в панели Cloudflare. Пока `ALLOWED_ORIGINS` пуст, кросс-origin запросы отклоняются — это защита по умолчанию.
+Переменные `ALLOWED_ORIGINS` (обязательно), `MAIL_FROM`, `ZOHO_ACCOUNTS_DOMAIN`, `ZOHO_MAIL_DOMAIN` задаются в `wrangler.toml` или в панели Cloudflare. Пока `ALLOWED_ORIGINS` пуст, кросс-origin запросы отклоняются — это защита по умолчанию.
 
-`MAIL_TO` — адрес, на который приходят заявки. `ZOHO_FROM_ADDRESS` — адрес отправителя в Zoho.
+`MAIL_TO` — адрес, на который приходят заявки. `MAIL_FROM` — отправитель писем Cloudflare Email Service. `ZOHO_FROM_ADDRESS` — адрес отправителя в Zoho (только для резервного канала).
 
 ## Decap CMS и OAuth (`worker-oauth/`)
 
@@ -225,8 +241,7 @@ GitHub Pages как custom domain.
 - DNS в Cloudflare: `A @` → `185.199.108.153`, `185.199.109.153`, `185.199.110.153`,
   `185.199.111.153`; `CNAME www` → `nazadnem-cyber.github.io`. Обе записи **DNS only**
   (серое облако): прокси Cloudflare для этого домена обрывает соединение в российских сетях.
-- Заявки уходят через GitHub Actions (`lead-to-telegram.yml`), резервный путь — навигация на
-  `https://iva-lead.nazadnem.workers.dev/send` (там же редирект обратно на `https://ivaviva.ru/`).
+- Заявки: форма сначала пробует `/api/lead` на своём домене и воркер `https://iva-lead.nazadnem.workers.dev` (Telegram + почта). Если они недоступны, как в российских сетях, отправляется dispatch в `lead-to-telegram.yml`: workflow сам вызывает воркер и ретраит Telegram напрямую, а при нулевой доставке падает с ошибкой. Резервная навигация — на `https://iva-lead.nazadnem.workers.dev/send` с редиректом обратно на `https://ivaviva.ru/`.
 - `https://nazadnem-cyber.github.io/iva/` — технический адрес проекта; при включённом custom domain
   GitHub перенаправляет его на `https://ivaviva.ru/`.
 - Cloudflare Pages (`iva`) продолжает собирать тот же `main`, но домен на него больше не указывает.
