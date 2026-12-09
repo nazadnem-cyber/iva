@@ -24,19 +24,29 @@ export const reviews: Review[] = [];
 /**
  * Карточка компании в 2ГИС.
  *
- * `cardUrl` — прямая ссылка на карточку организации. Пока точный адрес
- * карточки не подтверждён, оставляем пустым: блок покажет поиск по городу,
- * а не чужую организацию с похожим названием. Когда карточка будет создана,
- * достаточно вписать её URL — кнопка и подпись изменятся автоматически.
- *
- * `rating` и `reviewsCount` заполняйте только реальными значениями с карточки.
+ * `cardUrl` — подтверждённая короткая ссылка на карточку организации.
+ * Рейтинг и число отзывов снимаются с карточки вручную: 2ГИС не отдаёт их
+ * на сайте в реальном времени, поэтому дата проверки лежит в `updatedAt`.
+ * `latestReview` — последний отзыв с карточки для блока «Отзывы на карте»;
+ * при обновлении данных замените его на актуальный.
  */
 export const twoGis = {
-  cardUrl: '',
-  searchUrl: 'https://2gis.ru/ekaterinburg/search/IVA',
-  rating: null as number | null,
-  reviewsCount: null as number | null,
-  updatedAt: '',
+  cardUrl: 'https://go.2gis.com/H5SEm',
+  searchUrl: 'https://2gis.ru/ekaterinburg/search/razrabotka_i_prodvizhenie_sajjtov/rubricId/175',
+  rating: 5 as number | null,
+  reviewsCount: 1 as number | null,
+  updatedAt: '2026-12-09',
+  latestReview: {
+    author: 'Александр Мирославович',
+    date: '2026-12-06',
+    rating: 5,
+    text: 'Заказывали разработку логотипа — ребята сделали всё чётко (сразу связались, без лишней воды обсудили), быстро (в тот же день) и по демократичной стоимости. Всё понравилось, рекомендуем!',
+  } as {
+    author: string;
+    date: string;
+    rating: number;
+    text: string;
+  } | null,
 };
 
 /** Средняя оценка опубликованных отзывов или null, если отзывов нет. */

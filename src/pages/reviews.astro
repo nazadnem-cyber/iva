@@ -21,6 +21,10 @@ const average = averageRating(published);
 const hasReviews = published.length > 0;
 const twoGisUrl = twoGis.cardUrl || twoGis.searchUrl;
 const hasTwoGisCard = Boolean(twoGis.cardUrl);
+const formatDate = (value: string): string =>
+  new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(value));
+const twoGisUpdated = twoGis.updatedAt ? formatDate(twoGis.updatedAt) : '';
+const twoGisReview = twoGis.latestReview;
 
 const jsonLd: Array<Record<string, unknown>> = [breadcrumbSchema(baseUrl, crumbs)];
 
@@ -144,7 +148,7 @@ const principles = [
             <div class="reviews-overview" data-reveal>
               <div class="overview-score">
                 <strong>{average?.toFixed(1)}</strong>
-                <span class="overview-stars" aria-label={`Средняя оценка ${average} из 5`}>
+                <span class="overview-stars" role="img" aria-label={`Средняя оценка ${average} из 5`}>
                   {[1, 2, 3, 4, 5].map((star) => (
                     <Icon
                       name="star"
@@ -174,7 +178,8 @@ const principles = [
               <h3>Здесь появятся настоящие отзывы</h3>
               <p>
                 Мы не придумываем истории, не покупаем оценки и не показываем «средний балл» из воздуха.
-                Первые отзывы клиентов встанут сюда после проверки. Если вы уже работали с нами — расскажите, как всё прошло.
+                Отзывы, оставленные на сайте, встанут сюда после проверки — а отзывы с 2ГИС можно
+                прочитать в блоке ниже. Если вы уже работали с нами — расскажите, как всё прошло.
               </p>
               <div class="empty-actions">
                 <a class="btn btn--primary btn--sm" href="#review-form">
@@ -258,7 +263,7 @@ const principles = [
             twoGis.rating !== null ? (
               <div class="twogis-rating">
                 <strong>{twoGis.rating.toFixed(1)}</strong>
-                <span class="twogis-stars" aria-label={`Рейтинг ${twoGis.rating} из 5`}>
+                <span class="twogis-stars" role="img" aria-label={`Рейтинг ${twoGis.rating} из 5`}>
                   {[1, 2, 3, 4, 5].map((star) => (
                     <Icon
                       name="star"
@@ -270,6 +275,7 @@ const principles = [
                 {twoGis.reviewsCount !== null && (
                   <small>{twoGis.reviewsCount} {twoGis.reviewsCount === 1 ? 'отзыв' : twoGis.reviewsCount < 5 ? 'отзыва' : 'отзывов'}</small>
                 )}
+                {twoGisUpdated && <small class="twogis-updated">Данные на {twoGisUpdated}</small>}
               </div>
             ) : (
               <p class="twogis-panel-note">
@@ -290,6 +296,41 @@ const principles = [
               : 'Пока ведём на поиск по Екатеринбургу — так вы не попадёте на чужую организацию с похожим названием.'}
           </p>
         </div>
+
+        {
+          twoGisReview && (
+            <figure class="twogis-review">
+              <div class="twogis-review-head">
+                <span class="twogis-review-source">
+                  <Icon name="star" size={14} />
+                  Отзыв с 2ГИС
+                </span>
+                <span
+                  class="twogis-review-stars"
+                  role="img"
+                  aria-label={`Оценка ${twoGisReview.rating} из 5`}
+                >
+                  {[1, 2, 3, 4, 5].map((star) => (
+                    <Icon
+                      name="star"
+                      size={15}
+                      class:list={['twogis-review-star', { 'is-filled': star <= twoGisReview.rating }]}
+                    />
+                  ))}
+                </span>
+              </div>
+              <blockquote>{twoGisReview.text}</blockquote>
+              <figcaption>
+                <span class="twogis-review-author">{twoGisReview.author}</span>
+                <time datetime={twoGisReview.date}>{formatDate(twoGisReview.date)}</time>
+                <a href={twoGisUrl} target="_blank" rel="noopener noreferrer">
+                  Читать на 2ГИС
+                  <Icon name="external-link" size={14} />
+                </a>
+              </figcaption>
+            </figure>
+          )
+        }
       </div>
     </div>
   </section>
@@ -455,7 +496,7 @@ const principles = [
     color: #d6cdbb;
   }
 
-  .overview-star.is-filled {
+  .overview-stars :global(.is-filled) {
     fill: #f3b11e;
     stroke: #e2a00b;
   }
@@ -796,7 +837,7 @@ const principles = [
     color: #d6cdbb;
   }
 
-  .twogis-star.is-filled {
+  .twogis-stars :global(.is-filled) {
     fill: #f3b11e;
     stroke: #e2a00b;
   }
@@ -822,6 +863,89 @@ const principles = [
     color: var(--ink-soft);
     font-size: 0.68rem;
     line-height: 1.45;
+  }
+
+  .twogis-updated {
+    color: var(--ink-soft);
+    font-size: 0.68rem;
+  }
+
+  .twogis-review {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding-top: clamp(20px, 3vw, 28px);
+    border-top: 1px solid rgba(0, 166, 81, 0.18);
+  }
+
+  .twogis-review-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .twogis-review-source {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(0, 166, 81, 0.09);
+    color: #007a3d;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  .twogis-review-stars {
+    display: inline-flex;
+    gap: 1px;
+    color: #d6cdbb;
+  }
+
+  .twogis-review-stars :global(.is-filled) {
+    fill: #f3b11e;
+    stroke: #e2a00b;
+  }
+
+  .twogis-review blockquote {
+    max-width: 82ch;
+    margin: 0;
+    color: var(--ink);
+    font-size: 0.92rem;
+    line-height: 1.62;
+    overflow-wrap: anywhere;
+  }
+
+  .twogis-review figcaption {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 14px;
+    color: var(--ink-soft);
+    font-size: 0.78rem;
+  }
+
+  .twogis-review-author {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .twogis-review figcaption a {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    margin-left: auto;
+    color: #007a3d;
+    font-weight: 600;
+  }
+
+  .twogis-review figcaption a:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 
   @media (max-width: 1040px) {

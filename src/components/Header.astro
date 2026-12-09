@@ -350,7 +350,8 @@ function isActive(href: string): boolean {
     border-radius: 10px;
     color: var(--ink-soft);
     font-size: 0.92rem;
-    font-weight: 500;
+    font-weight: 700;
+    white-space: nowrap;
     transition:
       color 0.25s var(--ease),
       background-color 0.25s var(--ease);
@@ -491,7 +492,7 @@ function isActive(href: string): boolean {
     border-bottom: 1px solid var(--line);
     font-family: var(--font-display);
     font-size: clamp(1.35rem, 5.4vw, 1.7rem);
-    font-weight: 600;
+    font-weight: 700;
     letter-spacing: -0.02em;
   }
 
@@ -563,16 +564,22 @@ function isActive(href: string): boolean {
     }
   }
 
-  /* Seven desktop links no longer fit between 961 and ~1130px: switch to the
-     hamburger earlier so the nav never collides with the CTA. */
-  @media (max-width: 1140px) {
+  /* Seven bold links need more room than the CTA leaves on tablets and small
+     laptops: hide only the CTA between 961 and 1160px, keeping the full nav
+     readable. Below 960px the hamburger takes over as before. */
+  @media (max-width: 1160px) {
+    .header-cta {
+      display: none;
+    }
+  }
+
+  @media (max-width: 960px) {
     .brand-link {
       width: 150px;
       height: 92px;
     }
 
-    .desktop-nav,
-    .header-cta {
+    .desktop-nav {
       display: none;
     }
 
