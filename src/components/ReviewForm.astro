@@ -1,0 +1,342 @@
+---
+import site from '../data/site.json';
+import Icon from './Icon.astro';
+
+const base = import.meta.env.BASE_URL;
+const endpoint = (import.meta.env.PUBLIC_LEAD_ENDPOINT ?? 'https://iva-lead.nazadnem.workers.dev').trim();
+const endpointFallback = (import.meta.env.PUBLIC_LEAD_ENDPOINT_FALLBACK ?? `${base}api/lead`).trim();
+const turnstileSitekey = (import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? '').trim();
+const uid = `review-${Math.random().toString(36).slice(2, 8)}`;
+const id = (name: string): string => `${uid}-${name}`;
+const stars = [1, 2, 3, 4, 5];
+---
+
+<form
+  id="review-form"
+  class="review-form"
+  data-review-form
+  data-endpoint={endpoint}
+  data-endpoint-fallback={endpointFallback}
+  data-telegram-url={site.telegramUrl}
+  data-email={site.email}
+  data-turnstile-sitekey={turnstileSitekey}
+  novalidate
+>
+  <div data-review-body>
+    <div class="review-form-head">
+      <p class="eyebrow eyebrow--it">Ваш отзыв</p>
+      <h2>Расскажите, как всё прошло</h2>
+      <p>Опишите задачу и результат. Опубликуем под вашим именем после короткой проверки — без правок смысла и без контактов.</p>
+    </div>
+
+    <div class="field">
+      <label for={id('name')}>Имя <span class="req" aria-hidden="true">*</span></label>
+      <input
+        id={id('name')}
+        type="text"
+        name="name"
+        autocomplete="name"
+        placeholder="Как вас представить"
+        maxlength="80"
+        required
+        aria-describedby={id('name-error')}
+      />
+      <p class="field-error" id={id('name-error')} data-error-for="name" aria-live="polite"></p>
+    </div>
+
+    <fieldset class="field rating-field">
+      <legend>Оценка <span class="req" aria-hidden="true">*</span></legend>
+      <div class="rating-input" role="radiogroup" aria-label="Оценка от 1 до 5">
+        {
+          stars.map((star) => (
+            <label class="rating-option">
+              <input type="radio" name="rating" value={star} aria-label={`${star} из 5`} required />
+              <Icon name="star" size={24} />
+              <span class="rating-value">{star}</span>
+            </label>
+          ))
+        }
+      </div>
+      <p class="field-hint">5 — всё отлично, 1 — было плохо. Оценку изменить нельзя после отправки.</p>
+      <p class="field-error" data-error-for="rating" aria-live="polite"></p>
+    </fieldset>
+
+    <div class="field">
+      <label for={id('message')}>Отзыв <span class="req" aria-hidden="true">*</span></label>
+      <textarea
+        id={id('message')}
+        name="message"
+        rows="5"
+        minlength="20"
+        maxlength="1500"
+        placeholder="Например: «Приехали в тот же день, починили ноутбук и объяснили, почему он перегревался. Цена совпала с той, что назвали по телефону»"
+        required
+        aria-describedby={id('message-hint')}
+      ></textarea>
+      <p class="field-hint" id={id('message-hint')}>
+        <span data-review-counter>0 / 1500</span> · минимум 20 символов
+      </p>
+      <p class="field-error" data-error-for="message" aria-live="polite"></p>
+    </div>
+
+    <div class="field">
+      <label for={id('contact')}>Контакт для связи <span class="optional">— необязательно</span></label>
+      <input
+        id={id('contact')}
+        type="text"
+        name="contact"
+        autocomplete="email"
+        placeholder="Email, телефон или @ник в Telegram"
+        maxlength="120"
+        aria-describedby={id('contact-error')}
+      />
+      <p class="field-hint">Нужен только если захотите уточнить детали. На сайте не публикуем.</p>
+      <p class="field-error" id={id('contact-error')} data-error-for="contact" aria-live="polite"></p>
+    </div>
+
+    <div class="consent-row">
+      <input id={id('consent')} type="checkbox" name="consent" required aria-describedby={id('consent-error')} />
+      <label for={id('consent')}>
+        Согласен на публикацию имени и текста отзыва, а также на обработку данных по
+        <a href={`${base}privacy/`}>политике конфиденциальности</a>. Контакт и IP-адрес не публикуются.
+      </label>
+    </div>
+    <p class="field-error" id={id('consent-error')} data-error-for="consent" aria-live="polite"></p>
+
+    <div class="honeypot" aria-hidden="true">
+      <label for={id('company')}>Компания</label>
+      <input id={id('company')} type="text" name="company" tabindex="-1" autocomplete="off" />
+    </div>
+
+    <input type="hidden" name="ts" value="" />
+    <input type="hidden" name="page" value="" />
+    <input type="hidden" name="turnstileToken" value="" />
+
+    <div class="turnstile" data-turnstile hidden></div>
+
+    <div class="form-error" data-review-error hidden role="alert" tabindex="-1">
+      <p class="form-error-title"><Icon name="info" size={18} /> Отзыв не ушёл автоматически</p>
+      <p data-review-error-text>Сервер не подтвердил отправку. Текст сохранён — отправьте его удобным способом, вводить заново не нужно.</p>
+      <div class="form-panel-actions form-panel-actions--three">
+        <button class="btn btn--secondary btn--sm" type="button" data-review-copy>
+          <Icon name="copy" size={17} /> Скопировать
+        </button>
+        <a class="btn btn--tg btn--sm" data-review-telegram href={site.telegramUrl} target="_blank" rel="noopener noreferrer">
+          <Icon name="telegram" size={17} /> Telegram
+        </a>
+        <a class="btn btn--secondary btn--sm" data-review-mailto href={`mailto:${site.email}`}>
+          <Icon name="mail" size={17} /> Письмом
+        </a>
+      </div>
+      <p class="form-error-hint">Если так удобнее — просто напишите отзыв в Telegram, мы добавим его вручную.</p>
+    </div>
+
+    <button class="btn btn--primary btn--block form-submit" type="submit" data-submit data-review-submit>
+      <span data-review-submit-label>Отправить отзыв</span>
+      <span class="spinner" aria-hidden="true"></span>
+      <Icon name="send" size={19} />
+    </button>
+
+    <p class="form-note">
+      <Icon name="shield" size={15} />
+      <span>Отзыв проходит проверку: защита от спама, без автоматической публикации. Обычно отвечаем в течение рабочего дня.</span>
+    </p>
+  </div>
+
+  <div class="form-panel" data-review-success hidden tabindex="-1">
+    <span class="panel-icon panel-icon--ok"><Icon name="check" size={26} /></span>
+    <h3>Спасибо! Отзыв отправлен на проверку</h3>
+    <p>Проверим текст и опубликуем под вашим именем. Если оставили контакт и понадобятся детали — аккуратно уточним, не публикуя его.</p>
+    <dl class="success-facts">
+      <div>
+        <dt>Что дальше</dt>
+        <dd>Проверка и публикация — обычно в течение рабочего дня.</dd>
+      </div>
+      <div>
+        <dt>Если срочно</dt>
+        <dd>Напишите в Telegram — ответим быстрее.</dd>
+      </div>
+    </dl>
+    <div class="form-panel-actions">
+      <a class="btn btn--tg btn--sm" href={site.telegramUrl} target="_blank" rel="noopener noreferrer">
+        <Icon name="telegram" size={17} /> Telegram
+      </a>
+      <a class="btn btn--secondary btn--sm" href="#2gis">
+        <Icon name="star" size={17} /> Отзывы в 2ГИС
+      </a>
+    </div>
+    <button class="panel-reset" type="button" data-review-reset>Оставить ещё один отзыв</button>
+  </div>
+</form>
+
+<style>
+  .review-form {
+    position: relative;
+    padding: clamp(22px, 3vw, 30px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+
+  #review-form {
+    scroll-margin-top: 96px;
+  }
+
+  .review-form-head {
+    margin-bottom: 20px;
+  }
+
+  .review-form-head .eyebrow {
+    margin-bottom: 10px;
+  }
+
+  .review-form-head h2 {
+    margin-bottom: 8px;
+    font-size: clamp(1.35rem, 2.2vw, 1.6rem);
+    letter-spacing: -0.02em;
+  }
+
+  .review-form-head > p:not(.eyebrow) {
+    color: var(--ink-soft);
+    font-size: 0.86rem;
+    line-height: 1.55;
+  }
+
+  .rating-field {
+    margin-bottom: 16px;
+    padding: 0;
+    border: 0;
+  }
+
+  .rating-field legend {
+    margin-bottom: 8px;
+    padding: 0;
+  }
+
+  .rating-input {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .rating-option {
+    position: relative;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    width: 54px;
+    min-height: 58px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fffdf9;
+    color: #c9c0b0;
+    cursor: pointer;
+    transition:
+      border-color 0.2s var(--ease),
+      background-color 0.2s var(--ease),
+      color 0.2s var(--ease),
+      transform 0.2s var(--ease);
+  }
+
+  .rating-option:hover {
+    border-color: rgba(243, 177, 30, 0.55);
+    color: #d99b0c;
+    transform: translateY(-1px);
+  }
+
+  .rating-option:has(input:checked) {
+    border-color: rgba(243, 177, 30, 0.7);
+    background: #fff8e6;
+    color: #e2a00b;
+  }
+
+  .rating-option:has(input:checked) svg {
+    fill: #f3b11e;
+  }
+
+  .rating-option:has(input:focus-visible) {
+    outline: 3px solid rgba(46, 91, 255, 0.35);
+    outline-offset: 2px;
+  }
+
+  .rating-option input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .rating-value {
+    color: #6f6858;
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .rating-option:has(input:checked) .rating-value {
+    color: #8a5f00;
+  }
+
+  .form-submit .spinner {
+    display: none;
+    width: 18px;
+    height: 18px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: review-spin 0.7s linear infinite;
+  }
+
+  .review-form[data-state='loading'] .form-submit .spinner {
+    display: inline-block;
+  }
+
+  .review-form[data-state='loading'] .form-submit svg {
+    display: none;
+  }
+
+  .review-form[data-state='loading'] .form-submit {
+    cursor: wait;
+  }
+
+  .form-submit {
+    margin-top: 6px;
+  }
+
+  .form-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    margin-top: 12px;
+    color: var(--ink-soft);
+    font-size: 0.72rem;
+    line-height: 1.45;
+  }
+
+  .form-note svg {
+    flex: 0 0 auto;
+    margin-top: 1px;
+  }
+
+  @keyframes review-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (max-width: 380px) {
+    .rating-option {
+      width: calc(20% - 5px);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .form-submit .spinner {
+      animation: none;
+    }
+  }
+</style>

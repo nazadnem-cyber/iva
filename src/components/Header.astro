@@ -67,6 +67,7 @@ const nav = [
   { label: 'Кейсы', href: `${base}cases/`, accent: 'var(--it)' },
   { label: 'О компании', href: `${base}about/`, accent: 'var(--marketing)' },
   { label: 'Новости', href: `${base}news/`, accent: 'var(--design)' },
+  { label: 'Отзывы', href: `${base}reviews/`, accent: 'var(--marketing)' },
   { label: 'Контакты', href: `${base}contacts/`, accent: 'var(--marketing)' },
 ];
 
@@ -562,7 +563,9 @@ function isActive(href: string): boolean {
     }
   }
 
-  @media (max-width: 960px) {
+  /* Seven desktop links no longer fit between 961 and ~1130px: switch to the
+     hamburger earlier so the nav never collides with the CTA. */
+  @media (max-width: 1140px) {
     .brand-link {
       width: 150px;
       height: 92px;

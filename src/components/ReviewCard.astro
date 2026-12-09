@@ -1,0 +1,157 @@
+---
+import Icon from './Icon.astro';
+import type { Review } from '../data/reviews';
+
+interface Props {
+  review: Review;
+}
+
+const { review } = Astro.props;
+
+const formattedDate = new Intl.DateTimeFormat('ru-RU', {
+  day: 'numeric',
+  month: 'long',
+  year: 'numeric',
+}).format(new Date(review.date));
+
+const initial = review.name.trim().charAt(0).toUpperCase() || 'К';
+const stars = Array.from({ length: 5 }, (_, index) => index + 1);
+---
+
+<article class="review-card" data-reveal>
+  <div class="review-card-head">
+    <span class="review-stars" role="img" aria-label={`Оценка ${review.rating} из 5`}>
+      {
+        stars.map((star) => (
+          <Icon
+            name="star"
+            size={17}
+            class:list={['review-star', { 'is-filled': star <= review.rating }]}
+          />
+        ))
+      }
+    </span>
+    <time datetime={review.date}>{formattedDate}</time>
+  </div>
+
+  <blockquote class="review-body">
+    <Icon name="quote" size={26} class="review-quote" />
+    <p>{review.text}</p>
+  </blockquote>
+
+  <footer class="review-author">
+    <span class="review-avatar" aria-hidden="true">{initial}</span>
+    <span class="review-author-body">
+      <strong>{review.name}</strong>
+      {review.service && <small>{review.service}</small>}
+    </span>
+    {review.source === '2gis' && <span class="review-source">2ГИС</span>}
+  </footer>
+</article>
+
+<style>
+  .review-card {
+    display: grid;
+    gap: 16px;
+    padding: clamp(20px, 2.6vw, 26px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .review-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .review-stars {
+    display: inline-flex;
+    gap: 2px;
+    color: #d6cdbb;
+  }
+
+  .review-star.is-filled {
+    fill: #f3b11e;
+    stroke: #e2a00b;
+  }
+
+  .review-card-head time {
+    color: var(--ink-soft);
+    font-size: 0.76rem;
+    white-space: nowrap;
+  }
+
+  .review-body {
+    position: relative;
+    margin: 0;
+    padding-left: 8px;
+  }
+
+  .review-quote {
+    position: absolute;
+    top: -4px;
+    left: -10px;
+    color: var(--it);
+    opacity: 0.14;
+  }
+
+  .review-body p {
+    position: relative;
+    color: var(--ink);
+    font-size: 0.95rem;
+    line-height: 1.62;
+    overflow-wrap: anywhere;
+  }
+
+  .review-author {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(231, 224, 210, 0.8);
+  }
+
+  .review-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    border-radius: 50%;
+    background: var(--it-soft);
+    color: var(--it);
+    font-family: var(--font-display);
+    font-size: 0.95rem;
+    font-weight: 600;
+  }
+
+  .review-author-body {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+  }
+
+  .review-author-body strong {
+    font-size: 0.9rem;
+  }
+
+  .review-author-body small {
+    color: var(--ink-soft);
+    font-size: 0.76rem;
+  }
+
+  .review-source {
+    margin-left: auto;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(0, 166, 81, 0.1);
+    color: #008a45;
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+</style>

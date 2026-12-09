@@ -18,6 +18,26 @@ const MAX_FILL_MS = 2 * 60 * 60 * 1000;
 const seen = new Map();
 const SEEN_TTL_MS = 10 * 60 * 1000;
 
+// Best-effort per-IP throttle for reviews. Isolate memory resets on a cold
+// start, so this is an extra layer on top of the honeypot, timing and
+// Turnstile, not a substitute for them.
+const reviewHits = new Map();
+const REVIEW_WINDOW_MS = 10 * 60 * 1000;
+const REVIEW_MAX_PER_WINDOW = 5;
+
+function reviewAllowed(ip) {
+  if (!ip) return true;
+  const now = Date.now();
+  const entry = reviewHits.get(ip);
+  if (!entry || entry.reset <= now) {
+    reviewHits.set(ip, { count: 1, reset: now + REVIEW_WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= REVIEW_MAX_PER_WINDOW) return false;
+  entry.count += 1;
+  return true;
+}
+
 function cleanupSeen(now) {
   for (const [id, entry] of seen) {
     if (!entry || entry.expires <= now) seen.delete(id);
@@ -76,6 +96,28 @@ async function fetchWithTimeout(url, init = {}, ms = DELIVERY_TIMEOUT_MS) {
   }
 }
 
+async function verifyTurnstile(env, token, ip) {
+  if (!env.TURNSTILE_SECRET) return true;
+  if (!token) return false;
+
+  const body = new FormData();
+  body.append('secret', env.TURNSTILE_SECRET);
+  body.append('response', token);
+  if (ip) body.append('remoteip', ip);
+
+  try {
+    const response = await fetchWithTimeout(
+      'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+      { method: 'POST', body },
+      5000,
+    );
+    const data = await response.json();
+    return data.success === true;
+  } catch {
+    return false;
+  }
+}
+
 function isValidContact(value) {
   const raw = value.trim();
   if (!raw || raw.length > 120) return false;
@@ -87,6 +129,20 @@ function isValidContact(value) {
 }
 
 function leadLines(lead, meta) {
+  if (meta.kind === 'review') {
+    return [
+      'Новый отзыв с сайта IVA',
+      '',
+      `Имя: ${lead.name}`,
+      `Оценка: ${lead.rating} из 5`,
+      `Отзыв: ${lead.message}`,
+      `Контакт: ${lead.contact || 'не указан'}`,
+      `Страница: ${lead.page || '—'}`,
+      `ID отзыва: ${meta.id}`,
+      `Время: ${new Date(lead.ts).toISOString()}`,
+    ];
+  }
+
   const details = [];
   if (lead.scale) details.push(`Масштаб: ${lead.scale}`);
   if (lead.site) details.push(`Сайт: ${lead.site}`);
@@ -199,7 +255,12 @@ async function sendEmail(env, lead, meta) {
           body: JSON.stringify({
             fromAddress: env.ZOHO_FROM_ADDRESS,
             toAddress: env.MAIL_TO,
-            subject: `Заявка с сайта IVA — ${lead.name}`,
+            subject:
+              meta.kind === 'review'
+                ? `Отзыв с сайта IVA — ${lead.name}`
+                : meta.kind === 'brief'
+                  ? `Бриф с сайта IVA — ${lead.name}`
+                  : `Заявка с сайта IVA — ${lead.name}`,
             content,
             mailFormat: 'plaintext',
           }),
@@ -267,21 +328,49 @@ export async function onRequestPost(context) {
     return json({ ok: true, delivered: { telegram: false, email: false } }, 200, cors);
   }
 
+  const kind = payload.kind === 'brief' ? 'brief' : payload.kind === 'review' ? 'review' : 'lead';
+  const isReview = kind === 'review';
   const name = clean(payload.name, 80);
   const contact = clean(payload.contact, 120);
   const service = clean(payload.service, 120);
-  const message = clean(payload.message, 2000);
+  const message = clean(payload.message, isReview ? 1500 : 2000);
   const page = clean(payload.page, 300);
   const ts = Number(payload.ts);
-  const kind = payload.kind === 'brief' ? 'brief' : 'lead';
+  const rating = Number(payload.rating);
 
-  if (name.length < 2 || !isValidContact(contact) || payload.consent !== true) {
+  if (isReview) {
+    if (
+      name.length < 2 ||
+      message.length < 20 ||
+      !Number.isInteger(rating) ||
+      rating < 1 ||
+      rating > 5 ||
+      payload.consent !== true ||
+      (contact !== '' && !isValidContact(contact))
+    ) {
+      return json({ ok: false, error: 'validation' }, 400, cors);
+    }
+  } else if (name.length < 2 || !isValidContact(contact) || payload.consent !== true) {
     return json({ ok: false, error: 'validation' }, 400, cors);
   }
 
   const now = Date.now();
   if (!Number.isFinite(ts) || ts > now + 60_000 || now - ts < MIN_FILL_MS || now - ts > MAX_FILL_MS) {
     return json({ ok: false, error: 'timing' }, 400, cors);
+  }
+
+  const ip =
+    request.headers.get('CF-Connecting-IP') ||
+    (request.headers.get('X-Forwarded-For') || '').split(',')[0].trim();
+  if (isReview && !reviewAllowed(ip)) {
+    return json({ ok: false, error: 'rate_limited' }, 429, cors);
+  }
+
+  // Turnstile is enforced only when a token is present: the widget is optional
+  // in the build, and a missing site key must not block legitimate reviews.
+  const turnstileToken = clean(payload.turnstileToken, 2048);
+  if (isReview && turnstileToken && !(await verifyTurnstile(env, turnstileToken, ip))) {
+    return json({ ok: false, error: 'turnstile' }, 400, cors);
   }
 
   const headerId = request.headers.get('Idempotency-Key') || '';
@@ -300,6 +389,7 @@ export async function onRequestPost(context) {
     message,
     page,
     ts: Number.isFinite(ts) ? ts : now,
+    rating: Number.isInteger(rating) ? rating : 0,
     scale: clean(payload.scale, 120),
     site: clean(payload.site, 200),
     budget: clean(payload.budget, 120),

@@ -681,14 +681,14 @@ function isValidContact(value: string): boolean {
 }
 
 function setFieldError(form: HTMLFormElement, name: string, message: string): void {
-  const field = form.querySelector<HTMLElement>(`[name="${name}"]`);
+  const fields = form.querySelectorAll<HTMLElement>(`[name="${name}"]`);
   const error = form.querySelector<HTMLElement>(`[data-error-for="${name}"]`);
 
   if (message) {
-    field?.setAttribute('aria-invalid', 'true');
+    fields.forEach((field) => field.setAttribute('aria-invalid', 'true'));
     if (error) error.textContent = message;
   } else {
-    field?.removeAttribute('aria-invalid');
+    fields.forEach((field) => field.removeAttribute('aria-invalid'));
     if (error) error.textContent = '';
   }
 }
@@ -822,7 +822,7 @@ function setFormState(form: HTMLFormElement, state: 'idle' | 'loading' | 'succes
     submit.setAttribute('aria-busy', String(state === 'loading'));
   }
   form
-    .querySelectorAll<HTMLButtonElement>('[data-brief-next], [data-brief-back], [data-copy-lead], [data-form-reset]')
+    .querySelectorAll<HTMLButtonElement>('[data-brief-next], [data-brief-back], [data-copy-lead], [data-form-reset], [data-review-reset], [data-review-copy]')
     .forEach((button) => {
       button.disabled = state === 'loading';
     });
@@ -1003,7 +1003,10 @@ function initTurnstile(form: HTMLFormElement): void {
       form.dataset.turnstileWidget = widgetId;
     })
     .catch(() => {
+      // The challenge script is blocked on some networks. Drop the client-side
+      // requirement instead of dead-ending the form: the server still decides.
       container.hidden = true;
+      delete form.dataset.turnstileSitekey;
     });
 }
 
@@ -1247,6 +1250,10 @@ function initForms(signal: AbortSignal): void {
     initBriefForm(form, signal);
   });
 
+  document.querySelectorAll<HTMLFormElement>('[data-review-form]').forEach((form) => {
+    initReviewForm(form, signal);
+  });
+
   initCatalogSwitch(signal);
 
   document.addEventListener(
@@ -1260,6 +1267,9 @@ function initForms(signal: AbortSignal): void {
       } else if (form.matches('[data-brief-form]')) {
         event.preventDefault();
         void submitBrief(form);
+      } else if (form.matches('[data-review-form]')) {
+        event.preventDefault();
+        void submitReview(form);
       }
     },
     { signal, capture: true },
@@ -1270,8 +1280,13 @@ function initForms(signal: AbortSignal): void {
     (event) => {
       const field = event.target;
       if (!(field instanceof HTMLInputElement)) return;
-      const form = field.closest<HTMLFormElement>('[data-lead-form], [data-brief-form]');
-      if (!form || field.name !== 'channel') return;
+      const form = field.closest<HTMLFormElement>('[data-lead-form], [data-brief-form], [data-review-form]');
+      if (!form) return;
+      if (field.name === 'rating') {
+        setFieldError(form, 'rating', '');
+        return;
+      }
+      if (field.name !== 'channel') return;
       applyChannel(form);
       setFieldError(form, 'channel', '');
     },
@@ -1283,7 +1298,7 @@ function initForms(signal: AbortSignal): void {
     (event) => {
       const field = event.target;
       if (!(field instanceof HTMLInputElement) && !(field instanceof HTMLTextAreaElement)) return;
-      const form = field.closest<HTMLFormElement>('[data-lead-form], [data-brief-form]');
+      const form = field.closest<HTMLFormElement>('[data-lead-form], [data-brief-form], [data-review-form]');
       if (!form) return;
 
       if (field.name === 'name') {
@@ -1292,7 +1307,15 @@ function initForms(signal: AbortSignal): void {
       }
 
       if (field.name === 'contact' && field.value.trim().length > 0) {
-        setFieldError(form, 'contact', contactError(channelOf(form), field.value));
+        if (form.matches('[data-review-form]')) {
+          setFieldError(
+            form,
+            'contact',
+            isValidContact(field.value) ? '' : 'Укажите телефон, email или @ник — или оставьте поле пустым',
+          );
+        } else {
+          setFieldError(form, 'contact', contactError(channelOf(form), field.value));
+        }
       }
     },
     { signal },
@@ -1303,10 +1326,15 @@ function initForms(signal: AbortSignal): void {
     (event) => {
       const field = event.target;
       if (!(field instanceof HTMLInputElement) && !(field instanceof HTMLTextAreaElement)) return;
-      const form = field.closest<HTMLFormElement>('[data-lead-form], [data-brief-form]');
+      const form = field.closest<HTMLFormElement>('[data-lead-form], [data-brief-form], [data-review-form]');
       if (!form) return;
 
-      if (field.name === 'contact' && channelOf(form) === 'phone' && field instanceof HTMLInputElement) {
+      if (
+        field.name === 'contact' &&
+        channelOf(form) === 'phone' &&
+        field instanceof HTMLInputElement &&
+        form.matches('[data-lead-form], [data-brief-form]')
+      ) {
         applyPhoneMask(field);
       }
 
@@ -1331,6 +1359,29 @@ function initForms(signal: AbortSignal): void {
       if (reset) {
         const form = reset.closest<HTMLFormElement>('[data-lead-form]');
         if (form) resetForm(form);
+        return;
+      }
+
+      const reviewReset = target.closest<HTMLButtonElement>('[data-review-reset]');
+      if (reviewReset) {
+        const form = reviewReset.closest<HTMLFormElement>('[data-review-form]');
+        if (form) resetReviewForm(form);
+        return;
+      }
+
+      const reviewCopy = target.closest<HTMLButtonElement>('[data-review-copy]');
+      if (reviewCopy) {
+        const form = reviewCopy.closest<HTMLFormElement>('[data-review-form]');
+        const text = form?.dataset.pendingReview ?? '';
+        if (!text) return;
+        void copyText(text).then((ok) => {
+          if (!ok) return;
+          const original = reviewCopy.innerHTML;
+          reviewCopy.innerHTML = 'Скопировано';
+          window.setTimeout(() => {
+            reviewCopy.innerHTML = original;
+          }, 2000);
+        });
         return;
       }
 
@@ -1777,6 +1828,243 @@ async function submitForm(form: HTMLFormElement): Promise<void> {
     form,
     'Сервер не подтвердил доставку. Ниже — готовый текст заявки: скопируйте его или отправьте в Telegram либо письмом.',
   );
+}
+
+/* ------------------------------ Review form ------------------------------ */
+
+function reviewRating(form: HTMLFormElement): number {
+  const checked = form.querySelector<HTMLInputElement>('[name="rating"]:checked');
+  const value = checked ? Number(checked.value) : 0;
+  return Number.isInteger(value) && value >= 1 && value <= 5 ? value : 0;
+}
+
+function reviewStars(rating: number): string {
+  return '★'.repeat(rating) + '☆'.repeat(Math.max(0, 5 - rating));
+}
+
+function validateReview(form: HTMLFormElement): boolean {
+  const name = form.querySelector<HTMLInputElement>('[name="name"]');
+  const message = form.querySelector<HTMLTextAreaElement>('[name="message"]');
+  const contact = form.querySelector<HTMLInputElement>('[name="contact"]');
+  const consent = form.querySelector<HTMLInputElement>('[name="consent"]');
+  const rating = reviewRating(form);
+
+  let valid = true;
+
+  const nameValue = name?.value.trim() ?? '';
+  if (nameValue.length < 2) {
+    setFieldError(form, 'name', 'Напишите, как вас представить');
+    valid = false;
+  } else if (nameValue.length > 80) {
+    setFieldError(form, 'name', 'Слишком длинное имя — до 80 символов');
+    valid = false;
+  } else {
+    setFieldError(form, 'name', '');
+  }
+
+  if (!rating) {
+    setFieldError(form, 'rating', 'Поставьте оценку от 1 до 5');
+    valid = false;
+  } else {
+    setFieldError(form, 'rating', '');
+  }
+
+  const messageValue = message?.value.trim() ?? '';
+  if (messageValue.length < 20) {
+    setFieldError(form, 'message', 'Расскажите чуть подробнее — минимум 20 символов');
+    valid = false;
+  } else if (messageValue.length > 1500) {
+    setFieldError(form, 'message', 'Отзыв длиннее 1500 символов — сократите, пожалуйста');
+    valid = false;
+  } else {
+    setFieldError(form, 'message', '');
+  }
+
+  const contactValue = contact?.value.trim() ?? '';
+  if (contactValue && !isValidContact(contactValue)) {
+    setFieldError(form, 'contact', 'Укажите телефон, email или @ник — или оставьте поле пустым');
+    valid = false;
+  } else {
+    setFieldError(form, 'contact', '');
+  }
+
+  if (!consent?.checked) {
+    setFieldError(form, 'consent', 'Без согласия мы не можем опубликовать отзыв');
+    valid = false;
+  } else {
+    setFieldError(form, 'consent', '');
+  }
+
+  if (!valid) {
+    const firstInvalid = form.querySelector<HTMLElement>('[aria-invalid="true"]');
+    firstInvalid?.focus({ preventScroll: false });
+  }
+
+  return valid;
+}
+
+function buildReviewText(payload: Record<string, unknown>): string {
+  const lines = [
+    'Новый отзыв с сайта IVA',
+    '',
+    `Имя: ${String(payload.name ?? '')}`,
+    `Оценка: ${reviewStars(Number(payload.rating ?? 0))} (${String(payload.rating ?? 0)}/5)`,
+    `Отзыв: ${String(payload.message ?? '')}`,
+  ];
+  if (payload.contact) lines.push(`Контакт: ${String(payload.contact)}`);
+  lines.push(`Страница: ${String(payload.page || '—')}`);
+  return lines.join('\n').slice(0, 1600);
+}
+
+function applyReviewFallback(form: HTMLFormElement, text: string): void {
+  form.dataset.pendingReview = text;
+  const telegramUrl = form.dataset.telegramUrl?.trim() || 'https://t.me/bodromore';
+  form.querySelectorAll<HTMLAnchorElement>('[data-review-telegram]').forEach((link) => {
+    link.href = `${telegramUrl}?text=${encodeURIComponent(text)}`;
+  });
+  const email = form.dataset.email?.trim() || 'hello@ivaviva.ru';
+  form.querySelectorAll<HTMLAnchorElement>('[data-review-mailto]').forEach((link) => {
+    link.href = `mailto:${email}?subject=${encodeURIComponent('Отзыв с сайта IVA')}&body=${encodeURIComponent(text)}`;
+  });
+}
+
+function updateReviewCounter(form: HTMLFormElement): void {
+  const message = form.querySelector<HTMLTextAreaElement>('[name="message"]');
+  const counter = form.querySelector<HTMLElement>('[data-review-counter]');
+  if (!message || !counter) return;
+  counter.textContent = `${message.value.length} / 1500`;
+}
+
+function showReviewSuccess(form: HTMLFormElement): void {
+  const body = form.querySelector<HTMLElement>('[data-review-body]');
+  const success = form.querySelector<HTMLElement>('[data-review-success]');
+  const error = form.querySelector<HTMLElement>('[data-review-error]');
+  if (body) body.hidden = true;
+  if (error) error.hidden = true;
+  if (success) success.hidden = false;
+
+  setFormState(form, 'success');
+  reachGoal('review_submit');
+  success?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
+  success?.focus({ preventScroll: true });
+}
+
+function showReviewError(form: HTMLFormElement, text: string): void {
+  const error = form.querySelector<HTMLElement>('[data-review-error]');
+  const errorText = form.querySelector<HTMLElement>('[data-review-error-text]');
+  if (errorText) errorText.textContent = text;
+  if (error) error.hidden = false;
+  setFormState(form, 'error');
+  error?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
+  error?.focus({ preventScroll: true });
+}
+
+function resetReviewForm(form: HTMLFormElement): void {
+  const body = form.querySelector<HTMLElement>('[data-review-body]');
+  const success = form.querySelector<HTMLElement>('[data-review-success]');
+  const error = form.querySelector<HTMLElement>('[data-review-error]');
+  const ts = form.querySelector<HTMLInputElement>('[name="ts"]');
+  const page = form.querySelector<HTMLInputElement>('[name="page"]');
+  const turnstile = form.querySelector<HTMLInputElement>('[name="turnstileToken"]');
+
+  form.reset();
+  if (body) body.hidden = false;
+  if (success) success.hidden = true;
+  if (error) error.hidden = true;
+  if (ts) ts.value = String(Date.now());
+  if (page) page.value = `${window.location.pathname}${window.location.search}`;
+  if (turnstile) turnstile.value = '';
+  delete form.dataset.leadId;
+  delete form.dataset.pendingReview;
+
+  form.querySelectorAll<HTMLElement>('[aria-invalid="true"]').forEach((field) => field.removeAttribute('aria-invalid'));
+  form.querySelectorAll<HTMLElement>('[data-error-for]').forEach((field) => {
+    field.textContent = '';
+  });
+  updateReviewCounter(form);
+  setFormState(form, 'idle');
+  form.querySelector<HTMLElement>('[name="name"]')?.focus();
+
+  const widgetId = form.dataset.turnstileWidget;
+  if (widgetId && ivaWindow.turnstile) {
+    ivaWindow.turnstile.reset(widgetId);
+  }
+}
+
+async function submitReview(form: HTMLFormElement): Promise<void> {
+  if (form.dataset.state === 'loading') return;
+
+  if (leadEndpoints(form).length === 0 && !GITHUB_TOKEN) {
+    showReviewError(form, 'Отправка временно недоступна. Напишите отзыв в Telegram — мы добавим его вручную.');
+    return;
+  }
+
+  const honeypot = form.querySelector<HTMLInputElement>('[name="company"]');
+  if (honeypot) honeypot.value = '';
+  if (!validateReview(form)) return;
+
+  const name = form.querySelector<HTMLInputElement>('[name="name"]');
+  const message = form.querySelector<HTMLTextAreaElement>('[name="message"]');
+  const contact = form.querySelector<HTMLInputElement>('[name="contact"]');
+  const consent = form.querySelector<HTMLInputElement>('[name="consent"]');
+  const ts = form.querySelector<HTMLInputElement>('[name="ts"]');
+  const page = form.querySelector<HTMLInputElement>('[name="page"]');
+  const token = form.querySelector<HTMLInputElement>('[name="turnstileToken"]');
+
+  refreshFillStart(form);
+  if (page) page.value = `${window.location.pathname}${window.location.search}`;
+
+  if (form.dataset.turnstileSitekey && token && !token.value) {
+    showReviewError(form, 'Подтвердите, что вы не робот, и попробуйте снова.');
+    return;
+  }
+
+  const payload: Record<string, unknown> = {
+    id: leadIdFor(form, 'review'),
+    kind: 'review',
+    name: name?.value.trim() ?? '',
+    contact: contact?.value.trim() ?? '',
+    channel: 'site',
+    rating: reviewRating(form),
+    message: message?.value.trim() ?? '',
+    consent: Boolean(consent?.checked),
+    company: '',
+    ts: Number(ts?.value ?? 0),
+    page: page?.value ?? window.location.pathname,
+    turnstileToken: token?.value ?? '',
+  };
+
+  const fallbackText = buildReviewText(payload);
+  applyReviewFallback(form, fallbackText);
+
+  setFormState(form, 'loading');
+  const result = await deliverLead(form, payload);
+
+  if (result.ok) {
+    showReviewSuccess(form);
+    return;
+  }
+
+  showReviewError(
+    form,
+    'Сервер не подтвердил отправку. Текст отзыва сохранён: скопируйте его или отправьте в Telegram либо письмом — вводить заново не нужно.',
+  );
+}
+
+function initReviewForm(form: HTMLFormElement, signal: AbortSignal): void {
+  const ts = form.querySelector<HTMLInputElement>('[name="ts"]');
+  const page = form.querySelector<HTMLInputElement>('[name="page"]');
+  if (ts) ts.value = String(Date.now());
+  if (page) page.value = `${window.location.pathname}${window.location.search}`;
+
+  updateReviewCounter(form);
+  form.querySelector<HTMLTextAreaElement>('[name="message"]')?.addEventListener(
+    'input',
+    () => updateReviewCounter(form),
+    { signal },
+  );
+
+  initTurnstile(form);
 }
 
 /* ------------------------------ Brief wizard ----------------------------- */

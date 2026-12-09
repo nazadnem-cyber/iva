@@ -29,14 +29,25 @@ jobs:
           catch { process.exit(1); }
           if (!lead || typeof lead !== "object" || Array.isArray(lead)) process.exit(1);
           const clean = (v) => String(v ?? "").trim();
+          const kind = lead.kind === "review" ? "review" : lead.kind === "brief" ? "brief" : "lead";
           const name = clean(lead.name).slice(0, 80);
           const contact = clean(lead.contact).slice(0, 120);
-          if (name.length < 2 || !contact || clean(lead.company) !== "") process.exit(1);
-          const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(contact);
-          const telegramOk = /^@[a-zA-Z0-9_]{3,32}$/.test(contact);
-          const digits = contact.replace(/\D/g, "");
-          const phoneOk = digits.length >= 10 && digits.length <= 15;
-          if (!emailOk && !telegramOk && !phoneOk) process.exit(1);
+          const rating = Number(lead.rating);
+          const contactOk = (value) => {
+            if (/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value)) return true;
+            if (/^@[a-zA-Z0-9_]{3,32}$/.test(value)) return true;
+            const digits = value.replace(/\D/g, "");
+            return digits.length >= 10 && digits.length <= 15;
+          };
+          if (clean(lead.company) !== "") process.exit(1);
+          if (name.length < 2) process.exit(1);
+          if (kind === "review") {
+            if (clean(lead.message).length < 20) process.exit(1);
+            if (!Number.isInteger(rating) || rating < 1 || rating > 5) process.exit(1);
+          } else if (!contact) {
+            process.exit(1);
+          }
+          if (contact && !contactOk(contact)) process.exit(1);
           const ts = Number(lead.ts);
           if (!Number.isFinite(ts) || Math.abs(Date.now() - ts) > 2 * 60 * 60 * 1000) process.exit(1);
 
@@ -64,28 +75,40 @@ jobs:
 
           // 2. Direct Telegram fallback: GitHub runners are in different
           //    regions and occasionally cannot reach Telegram on the first try.
-          const lines = [
-            lead.kind === "brief" ? "Новая заявка с брифа IVA" : "Новая заявка с сайта IVA",
-            "",
-            `Имя: ${name}`,
-            `Контакт: ${contact}`,
-            `Услуга: ${clean(lead.service).slice(0, 120) || "не выбрана"}`,
-          ];
-          if (clean(lead.segment) === "private") lines.push("Сегмент: частным клиентам");
-          else if (clean(lead.segment) === "business") lines.push("Сегмент: бизнесу");
-          for (const [key, label] of [
-            ["scale", "Масштаб"],
-            ["site", "Сайт"],
-            ["budget", "Бюджет"],
-            ["format", "Формат"],
-            ["district", "Район"],
-            ["urgency", "Срочность"],
-            ["channel", "Канал ответа"],
-          ]) {
-            if (clean(lead[key])) lines.push(`${label}: ${clean(lead[key]).slice(0, 200)}`);
+          const lines = [];
+          if (kind === "review") {
+            lines.push(
+              "Новый отзыв с сайта IVA",
+              "",
+              `Имя: ${name}`,
+              `Оценка: ${rating} из 5`,
+              `Отзыв: ${clean(lead.message).slice(0, 1500)}`,
+              `Контакт: ${contact || "не указан"}`,
+            );
+          } else {
+            lines.push(
+              kind === "brief" ? "Новая заявка с брифа IVA" : "Новая заявка с сайта IVA",
+              "",
+              `Имя: ${name}`,
+              `Контакт: ${contact}`,
+              `Услуга: ${clean(lead.service).slice(0, 120) || "не выбрана"}`,
+            );
+            if (clean(lead.segment) === "private") lines.push("Сегмент: частным клиентам");
+            else if (clean(lead.segment) === "business") lines.push("Сегмент: бизнесу");
+            for (const [key, label] of [
+              ["scale", "Масштаб"],
+              ["site", "Сайт"],
+              ["budget", "Бюджет"],
+              ["format", "Формат"],
+              ["district", "Район"],
+              ["urgency", "Срочность"],
+              ["channel", "Канал ответа"],
+            ]) {
+              if (clean(lead[key])) lines.push(`${label}: ${clean(lead[key]).slice(0, 200)}`);
+            }
+            lines.push(`Сообщение: ${clean(lead.message).slice(0, 2000) || "—"}`);
           }
           lines.push(
-            `Сообщение: ${clean(lead.message).slice(0, 2000) || "—"}`,
             `Страница: ${clean(lead.page).slice(0, 300) || "—"}`,
             `Время: ${new Date().toISOString()}`,
           );

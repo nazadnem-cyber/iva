@@ -2,6 +2,25 @@ const MAX_BODY_BYTES = 20 * 1024;
 const MIN_FORM_AGE_MS = 3 * 1000;
 const MAX_FORM_AGE_MS = 2 * 60 * 60 * 1000;
 
+// Best-effort per-IP throttle for reviews, on top of Turnstile, the honeypot
+// and the fill-time check. Module memory resets with a cold start.
+const reviewHits = new Map();
+const REVIEW_WINDOW_MS = 10 * 60 * 1000;
+const REVIEW_MAX_PER_WINDOW = 5;
+
+function reviewAllowed(ip) {
+  if (!ip) return true;
+  const now = Date.now();
+  const entry = reviewHits.get(ip);
+  if (!entry || entry.reset <= now) {
+    reviewHits.set(ip, { count: 1, reset: now + REVIEW_WINDOW_MS });
+    return true;
+  }
+  if (entry.count >= REVIEW_MAX_PER_WINDOW) return false;
+  entry.count += 1;
+  return true;
+}
+
 function json(data, status, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
@@ -83,6 +102,19 @@ async function verifyTurnstile(env, token, ip) {
 }
 
 function leadLines(lead, meta = {}) {
+  if (meta.kind === 'review') {
+    return [
+      'Новый отзыв с сайта IVA',
+      '',
+      `Имя: ${lead.name}`,
+      `Оценка: ${lead.rating} из 5`,
+      `Отзыв: ${lead.message}`,
+      `Контакт: ${lead.contact || 'не указан'}`,
+      `Страница: ${lead.page || '—'}`,
+      `Время: ${new Date(lead.ts).toISOString()}`,
+    ];
+  }
+
   const details = [];
   if (lead.segment === 'private') details.push('Сегмент: частным клиентам');
   else if (lead.segment === 'business') details.push('Сегмент: бизнесу');
@@ -162,9 +194,11 @@ async function sendEmail(env, lead, meta = {}) {
 
   const content = leadLines(lead, meta).join('\n');
   const subject =
-    meta.kind === 'brief'
-      ? `Бриф с сайта IVA — ${lead.name}`
-      : `Заявка с сайта IVA — ${lead.name}`;
+    meta.kind === 'review'
+      ? `Отзыв с сайта IVA — ${lead.name}`
+      : meta.kind === 'brief'
+        ? `Бриф с сайта IVA — ${lead.name}`
+        : `Заявка с сайта IVA — ${lead.name}`;
 
   // 1. Cloudflare Email Service binding (wrangler.toml [[send_email]]).
   //    No external credentials; on the free plan it can send to verified
@@ -329,23 +363,36 @@ export default {
       return respond({ ok: true }, 200);
     }
 
+    const kind = payload.kind === 'brief' ? 'brief' : payload.kind === 'review' ? 'review' : 'lead';
+    const isReview = kind === 'review';
     const name = clean(payload.name, 80);
     const contact = clean(payload.contact, 120);
     const service = clean(payload.service, 120);
-    const message = clean(payload.message, 2000);
+    const message = clean(payload.message, isReview ? 1500 : 2000);
     const page = clean(payload.page, 300);
     const ts = Number(payload.ts);
+    const rating = Number(payload.rating);
 
-    if (name.length < 2) return respond({ ok: false }, 400);
-    if (!isValidContact(contact)) return respond({ ok: false }, 400);
-    if (payload.consent !== true) return respond({ ok: false }, 400);
+    if (isReview) {
+      if (name.length < 2) return respond({ ok: false }, 400);
+      if (message.length < 20) return respond({ ok: false }, 400);
+      if (!Number.isInteger(rating) || rating < 1 || rating > 5) return respond({ ok: false }, 400);
+      if (payload.consent !== true) return respond({ ok: false }, 400);
+      if (contact && !isValidContact(contact)) return respond({ ok: false }, 400);
+    } else {
+      if (name.length < 2) return respond({ ok: false }, 400);
+      if (!isValidContact(contact)) return respond({ ok: false }, 400);
+      if (payload.consent !== true) return respond({ ok: false }, 400);
+    }
     if (!Number.isFinite(ts)) return respond({ ok: false }, 400);
     if (Date.now() - ts > MAX_FORM_AGE_MS) return respond({ ok: false }, 400);
+    if (isReview && Date.now() - ts < MIN_FORM_AGE_MS) return respond({ ok: false }, 400);
 
     const turnstileToken = clean(payload.turnstileToken, 2048);
     const ip = request.headers.get('CF-Connecting-IP') || '';
     const human = await verifyTurnstile(env, turnstileToken, ip);
     if (!human) return respond({ ok: false }, 400);
+    if (isReview && !reviewAllowed(ip)) return respond({ ok: false, error: 'rate_limited' }, 429);
 
     const lead = {
       name,
@@ -354,6 +401,7 @@ export default {
       message,
       page,
       ts,
+      rating: Number.isInteger(rating) ? rating : 0,
       segment: clean(payload.segment, 20),
       scale: clean(payload.scale, 120),
       site: clean(payload.site, 200),
@@ -363,7 +411,7 @@ export default {
       urgency: clean(payload.urgency, 120),
       channel: clean(payload.channel, 40),
     };
-    const meta = { kind: payload.kind === 'brief' ? 'brief' : 'lead' };
+    const meta = { kind };
     const email = sendEmail(env, lead, meta).catch(() => false);
     const telegramOk = await sendTelegram(env, lead, meta).catch(() => false);
 
