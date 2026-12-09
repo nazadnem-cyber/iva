@@ -63,7 +63,7 @@ const garland = (() => {
 
 const nav = [
   { label: 'Услуги', href: `${base}services/`, accent: 'var(--it)' },
-  { label: 'Частным лицам', href: `${base}private/`, accent: 'var(--design)' },
+  { label: 'Частным клиентам', href: `${base}private/`, accent: 'var(--design)' },
   { label: 'Кейсы', href: `${base}cases/`, accent: 'var(--it)' },
   { label: 'О компании', href: `${base}about/`, accent: 'var(--marketing)' },
   { label: 'Новости', href: `${base}news/`, accent: 'var(--design)' },
@@ -231,7 +231,7 @@ function isActive(href: string): boolean {
           <Icon name="phone" size={18} />
           {site.phone}
         </a>
-        <p>{site.schedule} · отвечаем за {site.responseTime}</p>
+        <p>{site.schedule} · отвечаем в течение {site.responseTime}</p>
       </div>
     </div>
   </div>

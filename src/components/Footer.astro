@@ -9,7 +9,7 @@ const base = import.meta.env.BASE_URL;
 const nav = [
   { label: 'Главная', href: `${base}` },
   { label: 'Услуги', href: `${base}services/` },
-  { label: 'Частным лицам', href: `${base}private/` },
+  { label: 'Частным клиентам', href: `${base}private/` },
   { label: 'Кейсы', href: `${base}cases/` },
   { label: 'О компании', href: `${base}about/` },
   { label: 'Новости', href: `${base}news/` },
@@ -95,7 +95,7 @@ const serviceLinks = [
       </div>
       <div class="footer-meta">
         <a href={`${base}privacy/`}>Политика конфиденциальности</a>
-        <p>© {site.brand} Production {year}</p>
+        <p>© {site.brand}, {year}</p>
       </div>
     </div>
   </div>
