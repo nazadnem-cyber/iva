@@ -23,6 +23,8 @@ export default defineConfig({
   trailingSlash: 'always',
   compressHTML: true,
   prefetch: true,
+  // Старые адреса объединённых услуг — отдельные страницы с meta refresh,
+  // canonical и noindex: src/pages/services/promotion.astro и content-management.astro.
   build: {
     format: 'directory',
   },
@@ -34,6 +36,7 @@ export default defineConfig({
         !page.includes('/admin') &&
         !/\/404\/?$/.test(page) &&
         !/\/privacy\/?$/.test(page) &&
+        !/\/services\/(promotion|content-management)\/?$/.test(page) &&
         (hasCases || !/\/cases(\/|$)/.test(page)),
       serialize(item) {
         const path = new URL(item.url).pathname;

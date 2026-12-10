@@ -33,10 +33,6 @@ const uid = `lead-${Math.random().toString(36).slice(2, 8)}`;
 const id = (name: string): string => `${uid}-${name}`;
 
 const groups = serviceFormGroups(audience);
-const initialLabel =
-  selectedService
-    ? groups.flatMap((group) => group.items).find((item) => item.slug === selectedService)?.title ?? ''
-    : '';
 ---
 
 <form
@@ -118,82 +114,28 @@ const initialLabel =
     </div>
 
     <div class="field">
-      <label for={id('service-search')}>Услуга</label>
+      <label for={id('service')}>Услуга</label>
 
-      <div class="service-native">
-        <div class="select-wrap">
-          <select id={id('service')} data-service-native aria-label="Услуга">
-            <option value="">Выберите услугу</option>
-            {
-              groups.map((group) => (
-                <optgroup label={group.label}>
-                  {group.items.map((service) => (
-                    <option value={service.slug} selected={service.slug === selectedService}>
-                      {service.title}
-                    </option>
-                  ))}
-                </optgroup>
-              ))
-            }
-            <option value="other">Другое</option>
-          </select>
-          <Icon name="chevron-down" size={18} class="select-chevron" />
-        </div>
+      <div class="select-wrap">
+        <select id={id('service')} name="service" data-service-native aria-label="Услуга">
+          <option value="">Выберите услугу</option>
+          {
+            groups.map((group) => (
+              <optgroup label={group.label}>
+                {group.items.map((service) => (
+                  <option value={service.slug} selected={service.slug === selectedService}>
+                    {service.title}
+                  </option>
+                ))}
+              </optgroup>
+            ))
+          }
+          <option value="other">Другое</option>
+        </select>
+        <Icon name="chevron-down" size={18} class="select-chevron" />
       </div>
 
-      <div class="service-combo" data-service-combo>
-        <button
-          type="button"
-          class="combo-trigger"
-          data-combo-trigger
-          aria-haspopup="listbox"
-          aria-expanded="false"
-          aria-controls={id('service-list')}
-        >
-          <span data-combo-label>{initialLabel || 'Выберите услугу или направление'}</span>
-          <Icon name="chevron-down" size={18} />
-        </button>
-        <div class="combo-pop" data-combo-pop hidden>
-          <input
-            id={id('service-search')}
-            type="search"
-            class="combo-search"
-            placeholder="Начните вводить: сайт, реклама, Wi-Fi…"
-            data-combo-search
-            autocomplete="off"
-          />
-          <ul class="combo-list" id={id('service-list')} role="listbox" aria-label="Услуги" data-combo-list>
-            {
-              groups.map((group) => (
-                <li class="combo-group" role="presentation">
-                  <span class="combo-group-label">{group.label}</span>
-                  <ul role="presentation">
-                    {group.items.map((service) => (
-                      <li
-                        role="option"
-                        tabindex="-1"
-                        data-value={service.slug}
-                        data-label={service.title}
-                        aria-selected={service.slug === selectedService}
-                      >
-                        {service.title}
-                      </li>
-                    ))}
-                  </ul>
-                </li>
-              ))
-            }
-            <li class="combo-group" role="presentation">
-              <span class="combo-group-label">Другое</span>
-              <ul role="presentation">
-                <li role="option" tabindex="-1" data-value="other" data-label="Другое">Другое</li>
-              </ul>
-            </li>
-          </ul>
-        </div>
-      </div>
-
-      <input type="hidden" name="service" value={selectedService ?? ''} data-service-value />
+      <input type="hidden" name="serviceSlug" value={selectedService ?? ''} data-service-value />
     </div>
 
     <div class="field">
@@ -500,128 +442,6 @@ const initialLabel =
   .channel-chip:has(input:focus-visible) {
     outline: 3px solid rgba(46, 91, 255, 0.35);
     outline-offset: 2px;
-  }
-
-  .service-native {
-    display: none;
-  }
-
-  .service-combo {
-    position: relative;
-  }
-
-  .combo-trigger {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    width: 100%;
-    min-height: 52px;
-    padding: 0 15px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: #fffdf9;
-    color: var(--ink);
-    font: inherit;
-    font-size: 0.95rem;
-    text-align: left;
-    cursor: pointer;
-  }
-
-  .combo-trigger:hover {
-    border-color: rgba(46, 91, 255, 0.4);
-  }
-
-  .combo-trigger[aria-expanded='true'] {
-    border-color: rgba(46, 91, 255, 0.6);
-    box-shadow: 0 0 0 4px rgba(46, 91, 255, 0.11);
-  }
-
-  .combo-trigger span {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .combo-trigger :global(svg) {
-    flex: 0 0 auto;
-    color: var(--ink-soft);
-  }
-
-  .combo-pop {
-    position: absolute;
-    top: calc(100% + 6px);
-    left: 0;
-    z-index: 30;
-    width: 100%;
-    padding: 8px;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: var(--surface);
-    box-shadow: 0 20px 50px rgba(24, 30, 60, 0.18);
-  }
-
-  .combo-search {
-    width: 100%;
-    min-height: 42px;
-    margin-bottom: 6px;
-    padding: 0 12px;
-    border: 1px solid var(--line);
-    border-radius: 9px;
-    background: #fffdf9;
-    font: inherit;
-    font-size: 0.88rem;
-  }
-
-  .combo-list {
-    max-height: 280px;
-    overflow-y: auto;
-    margin: 0;
-    padding: 0;
-    list-style: none;
-    overscroll-behavior: contain;
-  }
-
-  .combo-group-label {
-    display: block;
-    padding: 8px 10px 4px;
-    color: var(--ink-soft);
-    font-size: 0.66rem;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-  }
-
-  .combo-list ul {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .combo-list [role='option'] {
-    display: block;
-    padding: 9px 10px;
-    border-radius: 8px;
-    color: var(--ink);
-    font-size: 0.86rem;
-    line-height: 1.35;
-    cursor: pointer;
-  }
-
-  .combo-list [role='option']:hover,
-  .combo-list [role='option']:focus-visible,
-  .combo-list [role='option'][aria-selected='true'] {
-    background: var(--it-soft);
-    color: var(--it);
-    outline: none;
-  }
-
-  .combo-list [role='option'][hidden] {
-    display: none;
-  }
-
-  .combo-group[hidden] {
-    display: none;
   }
 
   .private-fields {
@@ -999,16 +819,6 @@ const initialLabel =
   @keyframes iva-spin {
     to {
       transform: rotate(360deg);
-    }
-  }
-
-  @media (max-width: 760px) {
-    .service-native {
-      display: block;
-    }
-
-    .service-combo {
-      display: none;
     }
   }
 

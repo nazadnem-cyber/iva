@@ -1010,186 +1010,29 @@ function initTurnstile(form: HTMLFormElement): void {
     });
 }
 
-function syncServiceValue(form: HTMLFormElement, value: string, label: string): void {
+function syncServiceValue(form: HTMLFormElement, value: string): void {
   const hidden = form.querySelector<HTMLInputElement>('[data-service-value]');
   if (hidden) hidden.value = value;
   const native = form.querySelector<HTMLSelectElement>('[data-service-native]');
-  if (native) native.value = value;
-  const labelEl = form.querySelector<HTMLElement>('[data-combo-label]');
-  if (labelEl) labelEl.textContent = label || 'Выберите услугу или направление';
-  form.querySelectorAll<HTMLElement>('[data-service-combo] [role="option"]').forEach((option) => {
-    option.setAttribute('aria-selected', String(option.dataset.value === value));
-  });
+  if (native && native.value !== value) native.value = value;
 }
 
-function initServiceCombo(form: HTMLFormElement, signal: AbortSignal): void {
-  const combo = form.querySelector<HTMLElement>('[data-service-combo]');
-  const trigger = combo?.querySelector<HTMLButtonElement>('[data-combo-trigger]');
-  const pop = combo?.querySelector<HTMLElement>('[data-combo-pop]');
-  const search = combo?.querySelector<HTMLInputElement>('[data-combo-search]');
-  const list = combo?.querySelector<HTMLElement>('[data-combo-list]');
+/**
+ * The service list is a native <select> on every screen: it keeps optgroups,
+ * keyboard typing and scrolling inside the OS dropdown, so no option can end
+ * up clipped by the viewport or an `overflow: hidden` card.
+ */
+function initServiceSelect(form: HTMLFormElement, signal: AbortSignal): void {
   const native = form.querySelector<HTMLSelectElement>('[data-service-native]');
-  if (!combo || !trigger || !pop || !search || !list) return;
+  if (!native) return;
 
-  const close = (): void => {
-    pop.hidden = true;
-    trigger.setAttribute('aria-expanded', 'false');
+  const sync = (): void => {
+    syncServiceValue(form, native.value);
+    setFieldError(form, 'service', '');
   };
 
-  const open = (): void => {
-    pop.hidden = false;
-    trigger.setAttribute('aria-expanded', 'true');
-    search.value = '';
-    list.querySelectorAll<HTMLElement>('[role="option"]').forEach((option) => {
-      option.hidden = false;
-    });
-    list.querySelectorAll<HTMLElement>('.combo-group').forEach((group) => {
-      group.hidden = false;
-    });
-    window.setTimeout(() => search.focus(), 20);
-  };
-
-  trigger.addEventListener('click', () => (pop.hidden ? open() : close()), { signal });
-
-  search.addEventListener(
-    'input',
-    () => {
-      const query = search.value.trim().toLowerCase();
-      list.querySelectorAll<HTMLElement>('.combo-group').forEach((group) => {
-        let visible = 0;
-        group.querySelectorAll<HTMLElement>('[role="option"]').forEach((option) => {
-          const match = !query || (option.dataset.label ?? option.textContent ?? '').toLowerCase().includes(query);
-          option.hidden = !match;
-          if (match) visible += 1;
-        });
-        group.hidden = visible === 0;
-      });
-    },
-    { signal },
-  );
-
-  const visibleOptions = (): HTMLElement[] =>
-    Array.from(list.querySelectorAll<HTMLElement>('[role="option"]')).filter((option) => !option.hidden);
-
-  const focusOption = (index: number): void => {
-    const options = visibleOptions();
-    if (options.length === 0) return;
-    const next = (index + options.length) % options.length;
-    options[next]?.focus();
-  };
-
-  const chooseFocused = (): boolean => {
-    const active = document.activeElement;
-    if (active instanceof HTMLElement && active.matches('[role="option"]')) {
-      syncServiceValue(form, active.dataset.value ?? '', active.dataset.label ?? '');
-      close();
-      trigger.focus();
-      setFieldError(form, 'service', '');
-      return true;
-    }
-    return false;
-  };
-
-  search.addEventListener(
-    'keydown',
-    (event) => {
-      if (event.key === 'ArrowDown') {
-        event.preventDefault();
-        focusOption(0);
-      } else if (event.key === 'Enter') {
-        event.preventDefault();
-        if (!chooseFocused()) {
-          const first = visibleOptions()[0];
-          if (first) {
-            syncServiceValue(form, first.dataset.value ?? '', first.dataset.label ?? '');
-            close();
-            trigger.focus();
-            setFieldError(form, 'service', '');
-          }
-        }
-      }
-    },
-    { signal },
-  );
-
-  list.addEventListener(
-    'keydown',
-    (event) => {
-      const active = document.activeElement;
-      if (!(active instanceof HTMLElement) || !active.matches('[role="option"]')) return;
-      const options = visibleOptions();
-      const index = options.indexOf(active);
-      if (event.key === 'ArrowDown') {
-        event.preventDefault();
-        focusOption(index + 1);
-      } else if (event.key === 'ArrowUp') {
-        event.preventDefault();
-        if (index <= 0) search.focus();
-        else focusOption(index - 1);
-      } else if (event.key === 'Home') {
-        event.preventDefault();
-        focusOption(0);
-      } else if (event.key === 'End') {
-        event.preventDefault();
-        focusOption(options.length - 1);
-      } else if (event.key === 'Enter' || event.key === ' ') {
-        event.preventDefault();
-        chooseFocused();
-      }
-    },
-    { signal },
-  );
-
-  list.addEventListener(
-    'click',
-    (event) => {
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      const option = target.closest<HTMLElement>('[role="option"]');
-      if (!option) return;
-      syncServiceValue(form, option.dataset.value ?? '', option.dataset.label ?? '');
-      close();
-      trigger.focus();
-      setFieldError(form, 'service', '');
-    },
-    { signal },
-  );
-
-  document.addEventListener(
-    'click',
-    (event) => {
-      if (event.target instanceof Node && !combo.contains(event.target)) close();
-    },
-    { signal },
-  );
-
-  document.addEventListener(
-    'keydown',
-    (event) => {
-      if (event.key === 'Escape' && !pop.hidden) {
-        close();
-        trigger.focus();
-      }
-    },
-    { signal },
-  );
-
-  native?.addEventListener(
-    'change',
-    () => {
-      const option = native.selectedOptions[0];
-      syncServiceValue(form, native.value, option?.textContent?.trim() ?? '');
-      setFieldError(form, 'service', '');
-    },
-    { signal },
-  );
-
-  // Keep the visible label in sync with the server-rendered preselection.
-  const hidden = form.querySelector<HTMLInputElement>('[data-service-value]');
-  if (hidden?.value) {
-    const option = Array.from(native?.options ?? []).find((item) => item.value === hidden.value);
-    syncServiceValue(form, hidden.value, option?.textContent?.trim() ?? '');
-  }
+  native.addEventListener('change', sync, { signal });
+  sync();
 }
 
 function applyRequestedService(form: HTMLFormElement, requested: string | null): void {
@@ -1199,7 +1042,7 @@ function applyRequestedService(form: HTMLFormElement, requested: string | null):
   const native = form.querySelector<HTMLSelectElement>('[data-service-native]');
   const option = Array.from(native?.options ?? []).find((item) => item.value === requested);
   if (option) {
-    syncServiceValue(form, requested, option.textContent?.trim() ?? '');
+    syncServiceValue(form, requested);
   }
 }
 
@@ -1234,7 +1077,7 @@ function initForms(signal: AbortSignal): void {
     if (ts) ts.value = String(Date.now());
     if (page) page.value = `${window.location.pathname}${window.location.search}`;
 
-    initServiceCombo(form, signal);
+    initServiceSelect(form, signal);
     applyRequestedService(form, requested);
     applyChannel(form);
 
@@ -1769,7 +1612,6 @@ async function submitForm(form: HTMLFormElement): Promise<void> {
   const page = form.querySelector<HTMLInputElement>('[name="page"]');
   const token = form.querySelector<HTMLInputElement>('[name="turnstileToken"]');
   const native = form.querySelector<HTMLSelectElement>('[data-service-native]');
-  const labelEl = form.querySelector<HTMLElement>('[data-combo-label]');
   const hiddenService = form.querySelector<HTMLInputElement>('[data-service-value]');
 
   refreshFillStart(form);
@@ -1781,9 +1623,7 @@ async function submitForm(form: HTMLFormElement): Promise<void> {
   }
 
   const serviceValue = hiddenService?.value ?? '';
-  const serviceLabel = serviceValue
-    ? native?.selectedOptions[0]?.textContent?.trim() || labelEl?.textContent?.trim() || ''
-    : '';
+  const serviceLabel = serviceValue ? native?.selectedOptions[0]?.textContent?.trim() ?? '' : '';
 
   const payload: Record<string, unknown> = {
     id: leadIdFor(form, 'lead'),
@@ -2222,7 +2062,7 @@ function validateBriefStep(form: HTMLFormElement, step: number): boolean {
       if (!scale?.value) fail('scale', 'Выберите масштаб — можно «Пока не знаю»');
       else setFieldError(form, 'scale', '');
       if (service?.selectedOptions[0]?.dataset.needsSite === 'true' && !(site?.value.trim())) {
-        fail('site', 'Для SEO, рекламы, SMM и продвижения нужна ссылка на сайт или профиль');
+        fail('site', 'Для SEO, рекламы, контента и SMM нужна ссылка на сайт или профиль');
       } else {
         setFieldError(form, 'site', '');
       }

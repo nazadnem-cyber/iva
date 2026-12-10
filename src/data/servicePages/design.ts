@@ -611,7 +611,7 @@ export const designPages: Record<string, ServicePageContent> = {
           'Обычно 3–5 дней для небольшого набора. Большой комплект под несколько площадок обсуждаем отдельно.',
       },
     ],
-    related: ['smm', 'branding', 'content-management'],
+    related: ['smm', 'branding', 'ads'],
     keywords: [
       'дизайн для соцсетей',
       'шаблоны постов',
