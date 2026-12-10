@@ -231,7 +231,16 @@ function initMessengerWidget(signal: AbortSignal): void {
 }
 
 function initScrollTop(signal: AbortSignal): void {
-  const button = document.querySelector<HTMLButtonElement>('[data-scroll-top]');
+  const buttons = document.querySelectorAll<HTMLButtonElement>('[data-scroll-top]');
+  const button = buttons[0];
+
+  // Safety net: a page must never show two floating "up" controls. This can
+  // happen if the component is included twice or when a view transition leaves
+  // a stale copy of the fixed button behind.
+  buttons.forEach((extra, index) => {
+    if (index > 0) extra.remove();
+  });
+
   if (!button) return;
 
   const update = (): void => {
