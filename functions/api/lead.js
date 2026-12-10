@@ -86,6 +86,18 @@ function clean(value, max) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
 }
 
+// Екатеринбург живёт в GMT+5 без перехода на летнее время, поэтому смещение
+// фиксированное: не зависим от таймзоны сервера и от данных ICU.
+const EKB_OFFSET_MS = 5 * 60 * 60 * 1000;
+
+function formatLeadTime(value) {
+  const time = new Date(Number(value));
+  if (!Number.isFinite(time.getTime())) return '—';
+  const local = new Date(time.getTime() + EKB_OFFSET_MS);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${pad(local.getUTCDate())}.${pad(local.getUTCMonth() + 1)}.${local.getUTCFullYear()} ${pad(local.getUTCHours())}:${pad(local.getUTCMinutes())} (Екатеринбург, GMT+5)`;
+}
+
 async function fetchWithTimeout(url, init = {}, ms = DELIVERY_TIMEOUT_MS) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
@@ -139,7 +151,7 @@ function leadLines(lead, meta) {
       `Контакт: ${lead.contact || 'не указан'}`,
       `Страница: ${lead.page || '—'}`,
       `ID отзыва: ${meta.id}`,
-      `Время: ${new Date(lead.ts).toISOString()}`,
+      `Время: ${formatLeadTime(lead.ts)}`,
     ];
   }
 
@@ -162,7 +174,7 @@ function leadLines(lead, meta) {
     `Сообщение: ${lead.message || '—'}`,
     `Страница: ${lead.page || '—'}`,
     `ID заявки: ${meta.id}`,
-    `Время: ${new Date(lead.ts).toISOString()}`,
+    `Время: ${formatLeadTime(lead.ts)}`,
   ];
 }
 

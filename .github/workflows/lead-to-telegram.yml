@@ -51,6 +51,11 @@ jobs:
           const ts = Number(lead.ts);
           if (!Number.isFinite(ts) || Math.abs(Date.now() - ts) > 2 * 60 * 60 * 1000) process.exit(1);
 
+          // Екатеринбург — GMT+5 без перехода на летнее время.
+          const ekb = new Date(ts + 5 * 60 * 60 * 1000);
+          const pad = (n) => String(n).padStart(2, "0");
+          const leadTime = `${pad(ekb.getUTCDate())}.${pad(ekb.getUTCMonth() + 1)}.${ekb.getUTCFullYear()} ${pad(ekb.getUTCHours())}:${pad(ekb.getUTCMinutes())} (Екатеринбург, GMT+5)`;
+
           const delivered = { telegram: false, email: false };
 
           // 1. The Worker already knows how to deliver to Telegram and email
@@ -110,7 +115,7 @@ jobs:
           }
           lines.push(
             `Страница: ${clean(lead.page).slice(0, 300) || "—"}`,
-            `Время: ${new Date().toISOString()}`,
+            `Время: ${leadTime}`,
           );
           const text = lines.join("\n").slice(0, 4000);
 
