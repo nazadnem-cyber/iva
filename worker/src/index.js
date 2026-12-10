@@ -104,7 +104,7 @@ async function verifyTurnstile(env, token, ip) {
 function leadLines(lead, meta = {}) {
   if (meta.kind === 'review') {
     return [
-      'Новый отзыв с сайта IVA',
+      'Новый отзыв',
       '',
       `Имя: ${lead.name}`,
       `Оценка: ${lead.rating} из 5`,

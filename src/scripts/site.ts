@@ -1754,7 +1754,7 @@ function validateReview(form: HTMLFormElement): boolean {
 
 function buildReviewText(payload: Record<string, unknown>): string {
   const lines = [
-    'Новый отзыв с сайта IVA',
+    'Новый отзыв',
     '',
     `Имя: ${String(payload.name ?? '')}`,
     `Оценка: ${reviewStars(Number(payload.rating ?? 0))} (${String(payload.rating ?? 0)}/5)`,
