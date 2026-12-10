@@ -417,9 +417,19 @@ const extrasLine = service.extras.length
     padding-top: 10px;
   }
 
-  .service-cta:hover {
-    border-color: var(--accent);
-    color: var(--accent);
+  /*
+   * Кнопка остаётся синей с белым текстом: раньше на hover цвет текста
+   * менялся на акцент направления, и на синем фоне он сливался с фоном.
+   * Подсветку даём акцентным кольцом и тенью — у «Маркетинга» она оранжевая,
+   * у ИТ синяя, у дизайна фиолетовая, как и остальные акценты карточки.
+   */
+  .service-cta:hover,
+  .service-cta:focus-visible {
+    border-color: color-mix(in srgb, var(--accent) 70%, #fff);
+    color: #fff;
+    box-shadow:
+      0 0 0 4px color-mix(in srgb, var(--accent) 42%, transparent),
+      0 18px 38px color-mix(in srgb, var(--accent) 38%, transparent);
   }
 
   .service-more {
