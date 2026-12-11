@@ -36,8 +36,6 @@ interface Props {
 
 const { title, description, image, type, publishedTime, modifiedTime, noindex, jsonLd } = Astro.props;
 const baseUrl = Astro.site ?? Astro.url.origin;
-// The company and site entities are emitted on every page, so individual
-// pages only add their own page-level schema (FAQ, Article, breadcrumbs).
 const pageSchemas = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
 const schemas = [professionalServiceSchema(baseUrl), websiteSchema(baseUrl), ...pageSchemas];
 ---
@@ -56,9 +54,6 @@ const schemas = [professionalServiceSchema(baseUrl), websiteSchema(baseUrl), ...
     />
     <ClientRouter />
     <script is:inline>
-      // A fresh load with a hash jumps to the target before fonts settle, which
-      // makes the native smooth scroll land off. Jump instantly here and let the
-      // module script place the target precisely.
       if (window.location.hash.length > 1) {
         document.documentElement.style.setProperty('scroll-behavior', 'auto');
       }

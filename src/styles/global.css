@@ -1,5 +1,3 @@
-/* IVA design system */
-
 :root {
   --bg: #faf7f1;
   --surface: #ffffff;
@@ -98,8 +96,6 @@ h4,
 h5,
 h6 {
   margin: 0;
-  /* Long Russian words (e.g. «Восстановление») must never widen the layout
-     or overlap neighbouring blocks on narrow screens. */
   overflow-wrap: break-word;
   hyphens: auto;
 }
@@ -157,8 +153,6 @@ h2 {
   font-weight: 600;
   letter-spacing: -0.025em;
   line-height: 1.08;
-  /* «anywhere» (unlike break-word) also shrinks the min-content width, so a
-     single long word cannot stretch a grid column past the screen. */
   overflow-wrap: anywhere;
 }
 
@@ -428,8 +422,6 @@ b {
   height: 20px;
 }
 
-/* Buttons */
-
 .btn {
   --btn-bg: var(--it);
   --btn-fg: #fff;
@@ -565,8 +557,6 @@ b {
   transform: translate(3px, -3px);
 }
 
-/* Scroll reveal */
-
 [data-reveal] {
   opacity: 0;
   transform: translateY(24px);
@@ -580,8 +570,6 @@ b {
   opacity: 1;
   transform: none;
 }
-
-/* Long-form typography */
 
 .prose {
   max-width: 74ch;
@@ -671,8 +659,6 @@ b {
   border: 1px solid var(--line);
 }
 
-/* Custom scrollbars */
-
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--line) var(--bg);
@@ -696,8 +682,6 @@ b {
 ::-webkit-scrollbar-thumb:hover {
   background: var(--it);
 }
-
-/* Responsive */
 
 @media (max-width: 1024px) {
   .grid--4 {

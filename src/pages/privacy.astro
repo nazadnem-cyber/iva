@@ -14,8 +14,6 @@ const crumbs = [
 
 const jsonLd = [breadcrumbSchema(baseUrl, crumbs)];
 
-// Keep the policy honest: the analytics paragraph is rendered only when the
-// Yandex.Metrika counter is actually baked into the build.
 const metrikaId = (import.meta.env.PUBLIC_YANDEX_METRICA_ID ?? '').trim();
 
 const toc = [
