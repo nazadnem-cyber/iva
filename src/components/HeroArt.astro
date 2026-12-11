@@ -15,8 +15,6 @@ function makeRandom(seed: number): () => number {
 }
 const rand = makeRandom(2026);
 
-// Clockwise 180° swing, then back — never a full turn. The speed varies
-// between builds, but the direction and amplitude stay fixed.
 const spin = {
   duration: `${(16 + rand() * 8).toFixed(1)}s`,
   delay: `${(-rand() * 12).toFixed(1)}s`,
@@ -24,7 +22,6 @@ const spin = {
 
 const center = { x: 540, y: 612 };
 
-// Static fractal mandala under the brain — matches the glowing platform.
 const fractalRays: string[] = [];
 const fractalNodes: { x: number; y: number }[] = [];
 for (let i = 0; i < 16; i++) {
@@ -49,7 +46,6 @@ for (let i = 0; i < 16; i++) {
   );
 }
 
-// Flickering beams rising from the platform and dissipating upward.
 const beams = Array.from({ length: 13 }, (_, i) => {
   const spread = (i - 6) / 6;
   const bottomX = center.x + spread * 80;
@@ -64,7 +60,6 @@ const beams = Array.from({ length: 13 }, (_, i) => {
   };
 });
 
-// Glowing rings flying around the platform.
 const rings = [
   { rx: 168, ry: 52, color: '#38bdf8', delay: '0s', duration: '9s', rotate: -8 },
   { rx: 124, ry: 38, color: '#a855f7', delay: '-2.4s', duration: '11s', rotate: 12 },
@@ -146,8 +141,6 @@ const rings = [
       </filter>
     </defs>
 
-    <!-- Flickering beams dispersing upward. The blurred copy is static so the
-         expensive SVG glow filter is rasterised once instead of every frame. -->
     <g class="beams-glow" filter="url(#soft-glow)" fill="none" stroke-linecap="round" aria-hidden="true">
       {beams.map((beam) => (
         <path
@@ -170,7 +163,6 @@ const rings = [
       ))}
     </g>
 
-    <!-- Static fractal under the brain -->
     <g class="fractal" filter="url(#soft-glow)">
       <ellipse cx={center.x} cy={center.y} rx="140" ry="58" fill={`url(#${ringGlowId})`}></ellipse>
       {fractalRays.map((d, i) => (
@@ -181,7 +173,6 @@ const rings = [
       ))}
     </g>
 
-    <!-- Glowing rings flying around the platform -->
     <g class="ring-field">
       {rings.map((ring, i) => (
         <g class={`orbit orbit--${i}`} style={`--delay:${ring.delay};--dur:${ring.duration}`}>
@@ -210,7 +201,6 @@ const rings = [
     isolation: isolate;
   }
 
-  /* Perfect circle, lifted so its top matches the "ИТ" heading on the left. */
   .brain-stage::before {
     content: '';
     position: absolute;
@@ -245,7 +235,6 @@ const rings = [
     pointer-events: none;
   }
 
-  /* Crop (258,128,752,548) of the 1082×722 source image. */
   .brain-float {
     position: absolute;
     left: 23.8%;
@@ -265,7 +254,6 @@ const rings = [
     will-change: transform;
   }
 
-  /* Stacked copies at different depths give the flat image visible volume. */
   .brain-layer {
     position: absolute;
     inset: 0;
@@ -352,8 +340,6 @@ const rings = [
     100% { transform: perspective(700px) translateY(18px) scale(0.88) rotateX(360deg); opacity: 0; }
   }
 
-  /* On small screens the visual follows the copy instead of being pulled up
-     over the CTA buttons. */
   @media (max-width: 1024px) {
     .brain-stage {
       margin: 16px auto 0;
@@ -365,8 +351,6 @@ const rings = [
     }
   }
 
-  /* Desktop: lower the art so its top starts at the «сайт» heading line
-     instead of hanging above the first line of the title. */
   @media (min-width: 1025px) {
     .brain-stage {
       transform: translateY(72px);
@@ -391,8 +375,6 @@ const rings = [
     .beam { opacity: 0.35; }
   }
 
-  /* Once the hero is scrolled away its decorative loops would keep the GPU
-     busy for nothing. */
   .brain-stage[data-paused='true'] .brain-float,
   .brain-stage[data-paused='true'] .brain-rotor,
   .brain-stage[data-paused='true'] .brain-shadow,

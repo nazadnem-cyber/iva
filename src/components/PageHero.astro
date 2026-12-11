@@ -51,8 +51,6 @@ const hasAside = Astro.slots.has('aside');
 
   .page-hero-grid {
     display: grid;
-    /* minmax(0, 1fr) lets the column shrink below the longest word;
-       otherwise a long Russian word widens the grid and clips the copy. */
     grid-template-columns: minmax(0, 1fr);
     gap: clamp(28px, 5vw, 60px);
     align-items: end;
@@ -101,8 +99,6 @@ const hasAside = Astro.slots.has('aside');
     }
   }
 
-  /* 320px screens: shrink the longest Russian words («Восстановление»)
-     instead of breaking them in the middle. */
   @media (max-width: 380px) {
     .page-hero-content h1 {
       font-size: 1.7rem;

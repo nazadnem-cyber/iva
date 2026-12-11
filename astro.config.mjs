@@ -7,7 +7,6 @@ import { fileURLToPath } from 'node:url';
 
 export const SITE = process.env.SITE_URL || 'https://ivaviva.ru';
 
-// /cases/ only makes it into the sitemap after the first real case is added.
 const root = dirname(fileURLToPath(import.meta.url));
 let hasCases = false;
 try {
@@ -23,15 +22,11 @@ export default defineConfig({
   trailingSlash: 'always',
   compressHTML: true,
   prefetch: true,
-  // Старые адреса объединённых услуг — отдельные страницы с meta refresh,
-  // canonical и noindex: src/pages/services/promotion.astro и content-management.astro.
   build: {
     format: 'directory',
   },
   integrations: [
     sitemap({
-      // Service and legal pages that should not compete in search results.
-      // An empty case collection stays out of the sitemap until it has entries.
       filter: (page) =>
         !page.includes('/admin') &&
         !/\/404\/?$/.test(page) &&

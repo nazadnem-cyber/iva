@@ -119,7 +119,6 @@ const extrasLine = service.extras.length
 }
 
 <style>
-  /* Compact card */
 
   .service-mini {
     display: flex;
@@ -212,8 +211,6 @@ const extrasLine = service.extras.length
     color: var(--accent);
     transform: translate(3px, -3px);
   }
-
-  /* Full card */
 
   .service-card {
     display: flex;
@@ -417,12 +414,6 @@ const extrasLine = service.extras.length
     padding-top: 10px;
   }
 
-  /*
-   * Кнопка остаётся синей с белым текстом: раньше на hover цвет текста
-   * менялся на акцент направления, и на синем фоне он сливался с фоном.
-   * Подсветку даём акцентным кольцом и тенью — у «Маркетинга» она оранжевая,
-   * у ИТ синяя, у дизайна фиолетовая, как и остальные акценты карточки.
-   */
   .service-cta:hover,
   .service-cta:focus-visible {
     border-color: color-mix(in srgb, var(--accent) 70%, #fff);

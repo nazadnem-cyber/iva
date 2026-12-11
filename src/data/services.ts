@@ -26,40 +26,25 @@ export interface Direction {
 export interface Service {
   slug: string;
   direction: DirectionId;
-  /** Основной сегмент, по которому услуга попадает в каталог и группы форм. */
   segment: AudienceId;
-  /** Все сегменты, которым услуга доступна. Частные услуги не попадают в B2B-ленту. */
   segments: AudienceId[];
-  /** Категория внутри сегмента — по ней группируются списки в формах и брифе. */
   category: string;
   title: string;
   short: string;
   description: string;
   includes: string[];
   icon: string;
-  /** Готовая строка «от …» для карточек и карточек услуг. */
   priceFrom: string;
-  /** Числовой порог входа для микроразметки и сортировки. */
   priceValue: number;
-  /** Единица оплаты: разово, в месяц или за изделие. */
   unit: ServiceUnit;
-  /** Допрасходы, которые оплачиваются отдельно. */
   extras: string[];
-  /** География оказания услуги. */
   geography: string;
-  /** Срок запуска или выполнения. */
   term: string;
-  /** Человеческая формулировка срока для карточки. */
   launch: string;
-  /** Выездная услуга: показываем бейдж по Екатеринбургу и области. */
   visit?: boolean;
-  /** Пометка о гарантии на выполненные работы там, где результат отложен. */
   guaranteeNote?: string;
-  /** Маркетинговая или веб-таблица сравнения. */
   comparison?: 'marketing' | 'web';
-  /** Marks a service that combines several directions. */
   complex?: boolean;
-  /** Короткий человеческий ответ на вопрос «для кого». */
   forWhom: string;
 }
 
@@ -688,13 +673,11 @@ export function servicesForAudience(id: AudienceId): Service[] {
 
 export type AudienceFilter = AudienceId | 'all';
 
-/** Уникальный список услуг для конкретного сегмента — без дублей и «комплексных» пунктов. */
 export function servicesForForm(audience: AudienceFilter = 'all'): Service[] {
   if (audience === 'all') return services;
   return services.filter((service) => service.segments.includes(audience));
 }
 
-/** Группы для select: категория. Каждая услуга встречается ровно один раз. */
 export function serviceFormGroups(
   audience: AudienceFilter = 'all',
 ): Array<{ label: string; items: Service[] }> {
@@ -708,7 +691,6 @@ export function serviceFormGroups(
   return Array.from(groups, ([label, items]) => ({ label, items }));
 }
 
-/** Услуги, для которых на брифе нужна ссылка на сайт или профиль. */
 export const BUSINESS_DETAIL_SLUGS = new Set(['seo', 'ads', 'smm']);
 
 export function audienceLabel(service: Service): string {
