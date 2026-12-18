@@ -7,11 +7,8 @@ interface Props {
   compact?: boolean;
   heading?: string;
   text?: string;
-  /** Slug of the service to preselect (used on service landing pages). */
   service?: string;
-  /** Which segment's services to offer in the select. */
   audience?: AudienceFilter;
-  /** Show format / district / urgency fields for home visits. */
   privateFields?: boolean;
 }
 
@@ -26,7 +23,6 @@ const {
 
 const base = import.meta.env.BASE_URL;
 const endpoint = (import.meta.env.PUBLIC_LEAD_ENDPOINT ?? 'https://iva-lead.nazadnem.workers.dev').trim();
-// Same-origin Pages Function is the primary transport; the worker is the backup.
 const endpointFallback = (import.meta.env.PUBLIC_LEAD_ENDPOINT_FALLBACK ?? `${base}api/lead`).trim();
 const turnstileSitekey = (import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? '').trim();
 const uid = `lead-${Math.random().toString(36).slice(2, 8)}`;
@@ -323,7 +319,6 @@ const groups = serviceFormGroups(audience);
     box-shadow: var(--shadow);
   }
 
-  /* html already has scroll-padding-top, so don't double the header offset. */
   #lead-form {
     scroll-margin-top: 0;
   }
@@ -608,7 +603,6 @@ const groups = serviceFormGroups(audience);
     cursor: pointer;
   }
 
-  /* The icon is rendered by a child component, so it needs a global selector. */
   .select-wrap :global(.select-chevron) {
     position: absolute;
     top: 50%;

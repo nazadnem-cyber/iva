@@ -1,14 +1,10 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import opentype from 'opentype.js';
 
-// Генератор SVG. Перед запуском: npm install --no-save opentype.js
-// Шрифт Arial Black переводится в кривые, чтобы SVG не зависел от шрифтов на машине.
-
 const font = opentype.parse(readFileSync('C:/Windows/Fonts/ariblk.ttf').buffer);
 const TEXT = '−10%';
 const SIZE = 186;
 
-// Надпись переводим в кривые: SVG не зависит от установленного шрифта.
 const glyphPath = font.getPath(TEXT, 0, 0, SIZE);
 const box = glyphPath.getBoundingBox();
 const shiftX = 340 - (box.x1 + box.x2) / 2;

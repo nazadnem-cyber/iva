@@ -39,7 +39,6 @@ function trackMetrikaPageview(): void {
   const ym = (window as YmWindow).ym;
   if (typeof ym !== 'function') return;
 
-  // The first page view is sent by the counter's own init call.
   if (metrikaFirstPage) {
     metrikaFirstPage = false;
     return;
@@ -53,7 +52,6 @@ function initAnalytics(signal: AbortSignal): void {
 
   trackMetrikaPageview();
 
-  // One delegated listener covers header, footer, article CTAs and the mobile bar.
   document.addEventListener(
     'click',
     (event) => {
@@ -234,9 +232,6 @@ function initScrollTop(signal: AbortSignal): void {
   const buttons = document.querySelectorAll<HTMLButtonElement>('[data-scroll-top]');
   const button = buttons[0];
 
-  // Safety net: a page must never show two floating "up" controls. This can
-  // happen if the component is included twice or when a view transition leaves
-  // a stale copy of the fixed button behind.
   buttons.forEach((extra, index) => {
     if (index > 0) extra.remove();
   });
@@ -269,8 +264,6 @@ function initScrollTop(signal: AbortSignal): void {
     signal.addEventListener('abort', () => observer.disconnect(), { once: true });
   }
 }
-
-/* --------------------------- Hummingbird Easter egg --------------------------- */
 
 const HUMMINGBIRD_PROMO = 'КОЛИБРИ';
 const HUMMINGBIRD_PROMO_FLAG = 'iva-hummingbird-promo';
@@ -310,7 +303,6 @@ function initHummingbird(signal: AbortSignal): void {
   const claim = modal?.querySelector<HTMLAnchorElement>('[data-hummingbird-claim]') ?? null;
   if (!bird || !modal) return;
 
-  // Once caught, the bird is gone for good on this device.
   let caught = false;
   try {
     caught = window.localStorage.getItem(HUMMINGBIRD_CAUGHT_FLAG) === '1';
@@ -349,7 +341,6 @@ function initHummingbird(signal: AbortSignal): void {
   let last = performance.now();
   let nextFrame = 0;
   const FRAME_MS = 1000 / 30;
-  // Keep the bird flying on touch devices too; reduced-motion just slows it down.
   const motionScale = prefersReducedMotion() ? 0.45 : 1;
 
   const render = (now: number): void => {
@@ -382,7 +373,6 @@ function initHummingbird(signal: AbortSignal): void {
 
   frame = window.requestAnimationFrame(render);
 
-  // Stop the loop while the tab is in the background.
   document.addEventListener(
     'visibilitychange',
     () => {
@@ -423,7 +413,6 @@ function initHummingbird(signal: AbortSignal): void {
     try {
       window.localStorage.setItem(HUMMINGBIRD_CAUGHT_FLAG, '1');
     } catch {
-      // Storage can be unavailable in private mode — the bird still hides for this page view.
     }
     bird.hidden = true;
     window.sessionStorage.setItem(HUMMINGBIRD_PROMO_FLAG, '1');
@@ -473,8 +462,6 @@ function initHummingbird(signal: AbortSignal): void {
   );
 }
 
-/* ------------------------------- Snowfall ------------------------------- */
-
 interface Snowflake {
   x: number;
   y: number;
@@ -494,7 +481,6 @@ function initSnow(signal: AbortSignal): void {
   const context = canvas.getContext('2d');
   if (!context) return;
 
-  // Pre-rendered soft flake: a bright core with a cool, transparent halo.
   const sprite = document.createElement('canvas');
   sprite.width = 64;
   sprite.height = 64;
@@ -515,7 +501,6 @@ function initSnow(signal: AbortSignal): void {
   let frame = 0;
   let last = performance.now();
   let nextFrame = 0;
-  // Soft blurred flakes gain nothing from a 3x canvas: half the work, same look.
   const FRAME_MS = 1000 / 30;
 
   const makeFlake = (anywhere: boolean): Snowflake => {
@@ -677,8 +662,6 @@ function initAccordions(signal: AbortSignal): void {
   );
 }
 
-/* ------------------------------ Lead form ------------------------------ */
-
 function isValidContact(value: string): boolean {
   const raw = value.trim();
   if (!raw || raw.length > 120) return false;
@@ -836,8 +819,6 @@ function setFormState(form: HTMLFormElement, state: 'idle' | 'loading' | 'succes
       button.disabled = state === 'loading';
     });
   form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input, select, textarea').forEach((field) => {
-    // Keep the form editable except while a request is in flight; disabled
-    // fields would otherwise be dropped from FormData and the draft.
     if (field.dataset.alwaysEnabled === 'true') return;
     if (field instanceof HTMLInputElement) {
       field.readOnly = state === 'loading';
@@ -909,8 +890,6 @@ function deliveryLabel(delivered: unknown): string {
   if (data?.telegram) channels.push('Telegram');
   if (data?.email) channels.push('email');
   if (channels.length > 0) return channels.join(' и ');
-  // The GitHub Actions transport only confirms that the dispatch was accepted,
-  // not which channel delivered the lead. Say so instead of inventing one.
   if (data?.actions) return 'сервис доставки';
   return 'сервер';
 }
@@ -1012,8 +991,6 @@ function initTurnstile(form: HTMLFormElement): void {
       form.dataset.turnstileWidget = widgetId;
     })
     .catch(() => {
-      // The challenge script is blocked on some networks. Drop the client-side
-      // requirement instead of dead-ending the form: the server still decides.
       container.hidden = true;
       delete form.dataset.turnstileSitekey;
     });
@@ -1026,11 +1003,6 @@ function syncServiceValue(form: HTMLFormElement, value: string): void {
   if (native && native.value !== value) native.value = value;
 }
 
-/**
- * The service list is a native <select> on every screen: it keeps optgroups,
- * keyboard typing and scrolling inside the OS dropdown, so no option can end
- * up clipped by the viewport or an `overflow: hidden` card.
- */
 function initServiceSelect(form: HTMLFormElement, signal: AbortSignal): void {
   const native = form.querySelector<HTMLSelectElement>('[data-service-native]');
   if (!native) return;
@@ -1281,8 +1253,6 @@ async function copyText(text: string): Promise<boolean> {
 const WORKER_ENDPOINT = 'https://iva-lead.nazadnem.workers.dev';
 const GITHUB_DISPATCH_URL =
   'https://api.github.com/repos/nazadnem-cyber/iva/actions/workflows/lead-to-telegram.yml/dispatches';
-// GitHub is reachable from Russian networks where Cloudflare and Telegram APIs
-// are not. A workflow dispatched here delivers the lead to Telegram server-side.
 const GITHUB_TOKEN = import.meta.env.PUBLIC_GITHUB_TOKEN ?? '';
 
 function buildLeadText(payload: Record<string, unknown>): string {
@@ -1354,10 +1324,6 @@ function handleLeadRedirect(): void {
   }
 }
 
-/**
- * Document-level offset of an element, ignoring any CSS transforms applied to it
- * or its ancestors (getBoundingClientRect includes those).
- */
 function layoutTop(element: HTMLElement): number {
   let top = 0;
   let node: HTMLElement | null = element;
@@ -1368,10 +1334,6 @@ function layoutTop(element: HTMLElement): number {
   return top;
 }
 
-/**
- * The browser may resolve a URL hash before fonts and responsive layout settle,
- * leaving the page short of the target. Re-align once the page is ready.
- */
 function scrollToHash(signal: AbortSignal): void {
   const hash = window.location.hash;
   if (!hash || hash.length < 2) return;
@@ -1380,7 +1342,6 @@ function scrollToHash(signal: AbortSignal): void {
   try {
     id = decodeURIComponent(id);
   } catch {
-    // Keep the raw fragment if it is not valid percent-encoding.
   }
 
   const target = document.getElementById(id);
@@ -1391,7 +1352,6 @@ function scrollToHash(signal: AbortSignal): void {
     cancelled = true;
   };
 
-  // Stop correcting the position as soon as the visitor takes over scrolling.
   const interrupts: Array<[keyof WindowEventMap, AddEventListenerOptions]> = [
     ['wheel', { passive: true, once: true }],
     ['touchstart', { passive: true, once: true }],
@@ -1404,9 +1364,6 @@ function scrollToHash(signal: AbortSignal): void {
     { once: true },
   );
 
-  // Use the layout position instead of scrollIntoView: the target often sits in a
-  // section that fades in with a translateY offset, and the browser would align to
-  // the animated position, leaving the form slightly off after the animation ends.
   const align = (): void => {
     if (cancelled || !target.isConnected) return;
 
@@ -1427,9 +1384,6 @@ function scrollToHash(signal: AbortSignal): void {
     void document.fonts.ready.then(alignSoon);
   }
 
-  // The section around the form fades in with a 24px offset, so the layout keeps
-  // moving after the first jump. Re-align when that animation ends and once more
-  // shortly after, in case the transition never reports back.
   const reveal = target.closest<HTMLElement>('[data-reveal]');
   if (reveal) {
     reveal.addEventListener(
@@ -1454,7 +1408,6 @@ function scrollToHash(signal: AbortSignal): void {
     { once: true },
   );
 
-  // Keep following the target while late assets and fonts still settle the layout.
   window.addEventListener('load', align, { once: true, signal });
   if ('ResizeObserver' in window) {
     const observer = new ResizeObserver(align);
@@ -1545,27 +1498,18 @@ async function deliverLead(
   form: HTMLFormElement,
   payload: Record<string, unknown>,
 ): Promise<DeliveryResult> {
-  // 1. Same-origin Cloudflare Pages Function: the primary transport on
-  //    Cloudflare Pages, fast 404 on GitHub Pages.
   const sameOrigin = (form.dataset.endpointFallback ?? '').trim();
   if (sameOrigin) {
     const result = await postLeadJson(new URL(sameOrigin, window.location.origin).href, payload, 9_000);
     if (result.ok) return result;
   }
 
-  // 2. Cross-origin Worker: delivers to Telegram and email and reports the
-  //    real channels. On Russian networks it is often unreachable, so give it
-  //    a short timeout and fall through to the Actions relay quickly.
   const worker = (form.dataset.endpoint ?? '').trim();
   if (worker) {
     const result = await postLeadJson(worker, payload, 8_000);
     if (result.ok) return result;
   }
 
-  // 3. GitHub Actions dispatch: reachable from Russian networks where
-  //    Cloudflare and Telegram APIs are blocked. The workflow itself retries
-  //    the Worker and then Telegram directly, so an accepted dispatch is a
-  //    real hand-off, but not yet a per-channel delivery receipt.
   if (await dispatchToGithub(payload)) {
     return { ok: true, delivered: { actions: true } };
   }
@@ -1581,17 +1525,11 @@ function newLeadId(prefix: string): string {
   }
 }
 
-/** One id per form session: a retry after a lost response is deduplicated. */
 function leadIdFor(form: HTMLFormElement, kind: string): string {
   if (!form.dataset.leadId) form.dataset.leadId = newLeadId(kind);
   return form.dataset.leadId;
 }
 
-/**
- * Keep the "started filling" timestamp from the first render so the server can
- * reject instant bot submissions. Refresh it only when the tab has been open
- * long enough for the server-side 2-hour window to expire.
- */
 function refreshFillStart(form: HTMLFormElement): void {
   const ts = form.querySelector<HTMLInputElement>('[name="ts"]');
   if (!ts) return;
@@ -1662,7 +1600,6 @@ async function submitForm(form: HTMLFormElement): Promise<void> {
   try {
     window.sessionStorage.setItem('iva-lead-text', leadText);
   } catch {
-    // Storage may be unavailable; the fallback links still work.
   }
 
   setFormState(form, 'loading');
@@ -1678,8 +1615,6 @@ async function submitForm(form: HTMLFormElement): Promise<void> {
     'Сервер не подтвердил доставку. Ниже — готовый текст заявки: скопируйте его или отправьте в Telegram либо письмом.',
   );
 }
-
-/* ------------------------------ Review form ------------------------------ */
 
 function reviewRating(form: HTMLFormElement): number {
   const checked = form.querySelector<HTMLInputElement>('[name="rating"]:checked');
@@ -1916,8 +1851,6 @@ function initReviewForm(form: HTMLFormElement, signal: AbortSignal): void {
   initTurnstile(form);
 }
 
-/* ------------------------------ Brief wizard ----------------------------- */
-
 const BRIEF_STORAGE_KEY = 'iva-brief-draft';
 const BRIEF_STEP_TITLES = ['Задача', 'Вводные', 'Контакты'];
 
@@ -2002,7 +1935,6 @@ function saveBriefDraft(form: HTMLFormElement): void {
       JSON.stringify({ step: briefStep(form), values: briefValues(form) }),
     );
   } catch {
-    // Storage may be unavailable; the wizard still works for this session.
   }
 }
 
@@ -2041,7 +1973,6 @@ function clearBriefDraft(): void {
   try {
     window.localStorage.removeItem(BRIEF_STORAGE_KEY);
   } catch {
-    // Nothing to clear.
   }
 }
 
@@ -2319,8 +2250,6 @@ function initBriefForm(form: HTMLFormElement, signal: AbortSignal): void {
 
   initTurnstile(form);
 }
-
-/* ------------------------------- Bootstrap ------------------------------ */
 
 if (!ivaWindow.__ivaBooted) {
   ivaWindow.__ivaBooted = true;

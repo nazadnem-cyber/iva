@@ -3,14 +3,12 @@ import type { Service } from '../data/services';
 
 type Schema = Record<string, unknown>;
 
-// Deployment base path (GitHub Pages serves the site from a subfolder).
 const base = import.meta.env.BASE_URL;
 
 function siteRoot(baseUrl: URL | string): string {
   return new URL(base, String(baseUrl)).href.replace(/\/+$/, '');
 }
 
-/** Local coverage: city, region and country. */
 function areaServed(): Schema[] {
   return [
     { '@type': 'City', name: site.city },
@@ -24,7 +22,6 @@ function audienceLabel(service: Service): string {
   return service.segments[0] === 'private' ? 'Частным клиентам' : 'Бизнесу';
 }
 
-/** Offer with the entry price and, for monthly services, the MON unit code. */
 function offerSchema(service: Service, url: string): Schema {
   return {
     '@type': 'Offer',

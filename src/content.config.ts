@@ -18,7 +18,6 @@ const cases = defineCollection({
   schema: z.object({
     title: z.string().min(3).max(160),
     description: z.string().min(20).max(300),
-    /** Slug услуги из src/data/services.ts. */
     service: z.string().min(2),
     segment: z.enum(['business', 'private']),
     task: z.string().min(10),

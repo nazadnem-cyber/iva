@@ -28,8 +28,6 @@ const twoGisReview = twoGis.latestReview;
 
 const jsonLd: Array<Record<string, unknown>> = [breadcrumbSchema(baseUrl, crumbs)];
 
-// Rich results are honest only when the reviews are real. With an empty list
-// the page emits no Review/AggregateRating markup at all.
 if (hasReviews && average !== null) {
   jsonLd.push({
     '@context': 'https://schema.org',
@@ -661,8 +659,6 @@ const principles = [
     text-decoration: underline;
     text-underline-offset: 2px;
   }
-
-  /* ------------------------------- 2GIS ------------------------------- */
 
   .twogis-section {
     position: relative;

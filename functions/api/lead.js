@@ -11,16 +11,9 @@ const DELIVERY_TIMEOUT_MS = 8000;
 const MIN_FILL_MS = 1500;
 const MAX_FILL_MS = 2 * 60 * 60 * 1000;
 
-// Best-effort idempotency for retries that hit the same isolate. Not a
-// database: a cold start forgets it, but the client key still protects the
-// common case of a double click or a retried request. Only successful
-// deliveries are remembered, so a failed attempt can be retried.
 const seen = new Map();
 const SEEN_TTL_MS = 10 * 60 * 1000;
 
-// Best-effort per-IP throttle for reviews. Isolate memory resets on a cold
-// start, so this is an extra layer on top of the honeypot, timing and
-// Turnstile, not a substitute for them.
 const reviewHits = new Map();
 const REVIEW_WINDOW_MS = 10 * 60 * 1000;
 const REVIEW_MAX_PER_WINDOW = 5;
@@ -86,8 +79,6 @@ function clean(value, max) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
 }
 
-// Екатеринбург живёт в GMT+5 без перехода на летнее время, поэтому смещение
-// фиксированное: не зависим от таймзоны сервера и от данных ICU.
 const EKB_OFFSET_MS = 5 * 60 * 60 * 1000;
 
 function formatLeadTime(value) {
@@ -202,7 +193,6 @@ async function sendTelegram(env, lead, meta) {
         if (data && data.ok === true) return true;
       }
     } catch {
-      // retry
     }
   }
 
@@ -229,7 +219,6 @@ async function getZohoAccessToken(env) {
         if (typeof data.access_token === 'string') return data.access_token;
       }
     } catch {
-      // retry
     }
   }
 
@@ -283,7 +272,6 @@ async function sendEmail(env, lead, meta) {
         if (data && (data.status?.code === 200 || data.data)) return true;
       }
     } catch {
-      // retry
     }
   }
 
@@ -335,7 +323,6 @@ export async function onRequestPost(context) {
     return json({ ok: false }, 400, cors);
   }
 
-  // Honeypot: accept silently, deliver nothing.
   if (clean(payload.company, 200) !== '') {
     return json({ ok: true, delivered: { telegram: false, email: false } }, 200, cors);
   }
@@ -378,8 +365,6 @@ export async function onRequestPost(context) {
     return json({ ok: false, error: 'rate_limited' }, 429, cors);
   }
 
-  // Turnstile is enforced only when a token is present: the widget is optional
-  // in the build, and a missing site key must not block legitimate reviews.
   const turnstileToken = clean(payload.turnstileToken, 2048);
   if (isReview && turnstileToken && !(await verifyTurnstile(env, turnstileToken, ip))) {
     return json({ ok: false, error: 'turnstile' }, 400, cors);
@@ -389,8 +374,6 @@ export async function onRequestPost(context) {
   const id = clean(headerId || payload.id, 80) || `lead-${now}-${Math.random().toString(36).slice(2, 8)}`;
   const duplicate = recentDelivery(id);
   if (duplicate) {
-    // A duplicate of a request we already delivered: report the real channels
-    // without sending the lead twice.
     return json({ ok: true, duplicate: true, id, delivered: duplicate }, 200, cors);
   }
 
@@ -412,7 +395,6 @@ export async function onRequestPost(context) {
   };
   const meta = { id, kind };
 
-  // Both channels in parallel, each with its own retries and timeout.
   const [telegram, email] = await Promise.all([
     sendTelegram(env, lead, meta).catch(() => false),
     sendEmail(env, lead, meta).catch(() => false),

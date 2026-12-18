@@ -2,7 +2,6 @@
 import Icon from './Icon.astro';
 
 interface Props {
-  /** compact — для главной и карточек услуг, full — для начала /brief/ и /services/. */
   variant?: 'compact' | 'full';
 }
 
@@ -93,8 +92,6 @@ const questions = [
 
   .brief-question-list {
     display: grid;
-    /* Safe default for browsers without container queries: cards wrap
-       instead of squeezing five columns into a narrow sidebar. */
     grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
     gap: 10px;
     padding: 0;
@@ -144,9 +141,6 @@ const questions = [
     justify-self: start;
   }
 
-  /* The cards live in different containers: a wide section on /services/
-     and a narrow sticky sidebar on /brief/ and service pages. Container
-     queries keep the layout readable in both cases. */
   @container brief (min-width: 360px) {
     .brief-question-list {
       grid-template-columns: repeat(2, minmax(0, 1fr));

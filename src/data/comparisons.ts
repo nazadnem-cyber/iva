@@ -5,11 +5,8 @@ export type ComparisonKind = 'marketing' | 'web';
 
 export interface ComparisonRow {
   label: string;
-  /** Значения по слагам услуг. Для строк цены и оплаты берутся из коллекции. */
   values?: Record<string, string>;
-  /** Подставить цену «от» из коллекции услуг. */
   price?: boolean;
-  /** Подставить формат оплаты из коллекции услуг. */
   unit?: boolean;
 }
 

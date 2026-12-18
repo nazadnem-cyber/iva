@@ -2,8 +2,6 @@ const MAX_BODY_BYTES = 20 * 1024;
 const MIN_FORM_AGE_MS = 3 * 1000;
 const MAX_FORM_AGE_MS = 2 * 60 * 60 * 1000;
 
-// Best-effort per-IP throttle for reviews, on top of Turnstile, the honeypot
-// and the fill-time check. Module memory resets with a cold start.
 const reviewHits = new Map();
 const REVIEW_WINDOW_MS = 10 * 60 * 1000;
 const REVIEW_MAX_PER_WINDOW = 5;
@@ -35,8 +33,6 @@ function json(data, status, extraHeaders = {}) {
 function corsHeaders(origin, allowed) {
   const headers = {
     'Access-Control-Allow-Methods': 'POST, OPTIONS',
-    // The client sends Idempotency-Key; without it the browser preflight
-    // fails and the Worker is never called.
     'Access-Control-Allow-Headers': 'Content-Type, Idempotency-Key',
     'Access-Control-Max-Age': '86400',
     Vary: 'Origin',
@@ -60,8 +56,6 @@ function clean(value, max) {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
 }
 
-// Екатеринбург живёт в GMT+5 без перехода на летнее время, поэтому смещение
-// фиксированное: не зависим от таймзоны сервера и от данных ICU.
 const EKB_OFFSET_MS = 5 * 60 * 60 * 1000;
 
 function formatLeadTime(value) {
@@ -177,7 +171,6 @@ async function sendTelegram(env, lead, meta = {}) {
         if (data.ok === true) return true;
       }
     } catch {
-      // retry
     }
   }
 
@@ -212,9 +205,6 @@ async function sendEmail(env, lead, meta = {}) {
         ? `Бриф с сайта IVA — ${lead.name}`
         : `Заявка с сайта IVA — ${lead.name}`;
 
-  // 1. Cloudflare Email Service binding (wrangler.toml [[send_email]]).
-  //    No external credentials; on the free plan it can send to verified
-  //    destination addresses such as MAIL_TO.
   if (env.EMAIL && typeof env.EMAIL.send === 'function') {
     try {
       await env.EMAIL.send({
@@ -229,7 +219,6 @@ async function sendEmail(env, lead, meta = {}) {
     }
   }
 
-  // 2. Zoho Mail API fallback (if the account is configured later).
   if (
     !env.ZOHO_CLIENT_ID ||
     !env.ZOHO_CLIENT_SECRET ||
@@ -273,8 +262,6 @@ async function sendEmail(env, lead, meta = {}) {
 }
 
 function formResponse(ok) {
-  // Loaded inside a hidden iframe. postMessage is allowed across origins, so
-  // the parent page can receive the result without any CORS headers at all.
   const html = `<!doctype html><html><body><script>parent.postMessage({source:'iva-lead',ok:${ok ? 'true' : 'false'}},'*');</script></body></html>`;
   return new Response(html, {
     status: 200,
@@ -288,8 +275,6 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
-    // Top-level GET navigation works on networks that block cross-origin POST
-    // and fetch. The visitor is redirected back to the site with the result.
     if (request.method === 'GET' && url.pathname === '/send') {
       const params = url.searchParams;
       const lead = {
@@ -370,7 +355,6 @@ export default {
       return respond({ ok: false }, 400);
     }
 
-    // Honeypot: pretend everything is fine and send nothing.
     if (clean(payload.company, 200) !== '') {
       return respond({ ok: true }, 200);
     }
@@ -427,8 +411,6 @@ export default {
     const email = sendEmail(env, lead, meta).catch(() => false);
     const telegramOk = await sendTelegram(env, lead, meta).catch(() => false);
 
-    // Wait for email too (with a ceiling), so the response reports exactly
-    // which channels delivered and the visitor is not promised too much.
     const emailOk = await Promise.race([
       email,
       new Promise((resolve) => setTimeout(() => resolve(false), 6000)),

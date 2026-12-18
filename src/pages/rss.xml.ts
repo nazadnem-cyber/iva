@@ -10,8 +10,6 @@ export async function GET(context: APIContext) {
 
   const base = import.meta.env.BASE_URL;
   const baseUrl = context.site ?? new URL(context.url.origin);
-  // The channel link and item links must include the deployment base path,
-  // otherwise a project-page build (e.g. /iva/) emits links outside the site.
   const channelUrl = new URL(base, baseUrl);
 
   return rss({

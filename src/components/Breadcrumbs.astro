@@ -7,7 +7,6 @@ interface Props {
 
 const { items } = Astro.props;
 
-// Respect the deployment base path (e.g. GitHub Pages subfolder).
 const withBase = (href: string): string =>
   href.startsWith('/') ? `${import.meta.env.BASE_URL}${href.slice(1)}` : href;
 ---

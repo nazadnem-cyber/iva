@@ -46,8 +46,6 @@ const allPosts = (await getCollection('news')).sort(
 );
 const related = allPosts.filter((post) => post.id !== entry.id).slice(0, 2);
 
-// Contextual links from an article to the services it mentions, so readers and
-// search crawlers can move from a topic page to a commercial page.
 const serviceLinks: Record<string, Array<{ label: string; href: string }>> = {
   'ИТ': [
     { label: 'Техническая поддержка', href: 'services/it-support/' },
@@ -359,7 +357,6 @@ const jsonLd = [
     top: 106px;
     display: grid;
     gap: 12px;
-    /* Keeps the sidebar content clear of the floating messenger/scroll widgets. */
     padding-bottom: 88px;
   }
 

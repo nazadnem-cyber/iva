@@ -22,8 +22,6 @@ const host = new URL(site).host;
 
 await mkdir(publicDir, { recursive: true });
 
-/* ------------------------------- robots.txt ------------------------------ */
-
 const robots = `User-agent: *
 Allow: /
 Disallow: ${basePath}admin/
@@ -40,8 +38,6 @@ Sitemap: ${site}${basePath}sitemap-index.xml
 `;
 
 await writeFile(path.join(publicDir, 'robots.txt'), robots, 'utf8');
-
-/* ---------------------------------- og.png ------------------------------- */
 
 const ogSvg = `<svg width="1200" height="630" viewBox="0 0 1200 630" fill="none" xmlns="http://www.w3.org/2000/svg">
   <defs>
@@ -84,7 +80,6 @@ const ogSvg = `<svg width="1200" height="630" viewBox="0 0 1200 630" fill="none"
   <rect width="1200" height="630" fill="url(#glow2)"/>
   <rect x="620" y="0" width="580" height="630" fill="url(#dots)" opacity="0.65"/>
 
-  <!-- brand -->
   <g transform="translate(80 64)">
     <rect width="64" height="64" rx="18" fill="url(#mark)"/>
     <path d="M18 46 32 18l14 28" stroke="#FFFFFF" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
@@ -93,12 +88,10 @@ const ogSvg = `<svg width="1200" height="630" viewBox="0 0 1200 630" fill="none"
     <text x="160" y="42" fill="#5A6478" font-family="Arial, 'DejaVu Sans', sans-serif" font-size="18" font-weight="400">ИТ · маркетинг · дизайн</text>
   </g>
 
-  <!-- headline -->
   <text x="78" y="258" fill="url(#headline)" font-family="Arial, 'DejaVu Sans', sans-serif" font-size="66" font-weight="700" letter-spacing="-2.2">ИТ, маркетинг и дизайн</text>
   <text x="78" y="334" fill="url(#headline)" font-family="Arial, 'DejaVu Sans', sans-serif" font-size="66" font-weight="700" letter-spacing="-2.2">для малого бизнеса</text>
   <text x="80" y="392" fill="#5A6478" font-family="Arial, 'DejaVu Sans', sans-serif" font-size="25" font-weight="400">Техника, трафик и визуал — в одной команде.</text>
 
-  <!-- chips -->
   <g font-family="Arial, 'DejaVu Sans', sans-serif" font-size="18" font-weight="600">
     <rect x="80" y="450" width="118" height="46" rx="23" fill="#FFFFFF" stroke="#E7E0D2"/>
     <circle cx="102" cy="473" r="5" fill="#2E5BFF"/>
@@ -113,13 +106,11 @@ const ogSvg = `<svg width="1200" height="630" viewBox="0 0 1200 630" fill="none"
     <text x="424" y="479" fill="#1D2433">Дизайн</text>
   </g>
 
-  <!-- footer -->
   <g font-family="Arial, 'DejaVu Sans', sans-serif">
     <text x="80" y="566" fill="#1D2433" font-size="20" font-weight="600">Отвечаем за 15 минут · работаем по договору</text>
     <text x="80" y="594" fill="#5A6478" font-size="16">${host}</text>
   </g>
 
-  <!-- right visual -->
   <g transform="translate(800 150)">
     <circle cx="220" cy="165" r="190" stroke="#E7E0D2" stroke-width="1.6" stroke-dasharray="6 10" fill="none"/>
     <circle cx="220" cy="165" r="148" stroke="#E7E0D2" stroke-width="1.4" fill="none" opacity="0.8"/>
