@@ -41,7 +41,7 @@ const items = servicesByDirectionForAudience(direction.id, 'business').slice(0, 
 
   <p class="direction-promise">{direction.promise}</p>
 
-  <a class="link-arrow direction-link" href={`${import.meta.env.BASE_URL}services/#${direction.id}`}>
+  <a class="link-arrow direction-link" href={`${import.meta.env.BASE_URL}services/#business-${direction.id}`}>
     Услуги направления
     <Icon name="arrow-up-right" size={18} />
   </a>

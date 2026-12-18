@@ -46,7 +46,7 @@ src/
   content/news/      # 5 статей, Markdown
   data/
     site.json        # бренд, контакты, реквизиты — единственный источник
-    services.ts      # 3 направления и 18 услуг
+    services.ts      # 3 направления и 20 услуг
     faq.ts           # вопросы для FAQ и JSON-LD
   layouts/BaseLayout.astro
   lib/               # schema.org, форматирование дат

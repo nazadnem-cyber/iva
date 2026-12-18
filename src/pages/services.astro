@@ -7,7 +7,14 @@ import CtaSection from '../components/CtaSection.astro';
 import Icon from '../components/Icon.astro';
 import PageHero from '../components/PageHero.astro';
 import ServiceCard from '../components/ServiceCard.astro';
-import { audiences, directions, services, servicesByDirectionForAudience } from '../data/services';
+import {
+  audiences,
+  directions,
+  pluralServices,
+  serviceCountLabel,
+  services,
+  servicesByDirectionForAudience,
+} from '../data/services';
 import { breadcrumbSchema, servicesSchema } from '../lib/schema';
 
 const baseUrl = Astro.site ?? Astro.url.origin;
@@ -31,11 +38,14 @@ const catalog = audiences.map((audience) => ({
 
 const businessCount = services.filter((service) => service.segments.includes('business')).length;
 const privateCount = services.filter((service) => service.segments.includes('private')).length;
+const sharedCount = services.filter(
+  (service) => service.segments.includes('business') && service.segments.includes('private'),
+).length;
 ---
 
 <BaseLayout
   title="Услуги — компьютерная помощь, сайты, маркетинг и дизайн | IVA"
-  description={`${services.length} услуги для частных клиентов и бизнеса: компьютерная помощь на дому, ремонт техники, Wi-Fi, восстановление данных, сайты, реклама и продвижение, контент и SMM, SEO, Авито, фирменный стиль, мерч и кастомизация.`}
+  description={`${services.length} ${pluralServices(services.length)} для частных клиентов и бизнеса: компьютерная помощь на дому, ремонт техники, Wi-Fi, восстановление данных, сайты, реклама и продвижение, контент и SMM, SEO, Авито, фирменный стиль, мерч и кастомизация.`}
   jsonLd={jsonLd}
 >
   <PageHero
@@ -61,7 +71,7 @@ const privateCount = services.filter((service) => service.segments.includes('pri
     <div slot="aside" class="hero-stats">
       <div class="hero-stat">
         <span>{services.length}</span>
-        <p>услуги в одной коллекции</p>
+        <p>{pluralServices(services.length)} в одной коллекции</p>
       </div>
       <div class="hero-stat">
         <span>15</span>
@@ -86,7 +96,7 @@ const privateCount = services.filter((service) => service.segments.includes('pri
       </button>
     </div>
     <p class="catalog-switch-note">
-      Выездная помощь на дому, ремонт техники и кастомизация — только в разделе «Частным клиентам». В B2B-ленте их нет.
+      В каталоге {services.length} {pluralServices(services.length)}: {businessCount} — для бизнеса и {privateCount} — для частных клиентов. {sharedCount} {pluralServices(sharedCount)} подходят обеим аудиториям и показаны в обеих вкладках. Выездная помощь на дому, ремонт техники, сайт для эксперта и кастомизация — только в разделе «Частным клиентам». В B2B-ленте их нет.
     </p>
   </div>
 
@@ -108,7 +118,7 @@ const privateCount = services.filter((service) => service.segments.includes('pri
                 <span class="nav-icon"><Icon name={direction.icon} size={19} /></span>
                 <span>
                   <strong>{direction.label}</strong>
-                  <small>{direction.items.length} услуг</small>
+                  <small>{serviceCountLabel(direction.items.length)}</small>
                 </span>
                 <Icon name="arrow-right" size={17} />
               </a>
@@ -132,7 +142,7 @@ const privateCount = services.filter((service) => service.segments.includes('pri
                   <h2>{direction.title}</h2>
                   <p class="lead">{direction.description}</p>
                 </div>
-                <span class="direction-count">{String(direction.items.length).padStart(2, '0')} услуг</span>
+                <span class="direction-count">{serviceCountLabel(direction.items.length, { padded: true })}</span>
               </div>
 
               {audience.id === 'private' && direction.id === 'it' && (

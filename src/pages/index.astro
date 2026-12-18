@@ -12,7 +12,7 @@ import ServiceCard from '../components/ServiceCard.astro';
 import Steps from '../components/Steps.astro';
 import WhyUs from '../components/WhyUs.astro';
 import site from '../data/site.json';
-import { audiences, directions, servicesForAudience } from '../data/services';
+import { audiences, directions, pluralServices, servicesForAudience } from '../data/services';
 import { faq } from '../data/faq';
 import { faqSchema } from '../lib/schema';
 
@@ -130,7 +130,7 @@ const businessServices = servicesForAudience('business');
       <SectionHead
         eyebrow="Каталог для бизнеса"
         title="От ремонта принтера до сборки бренда"
-        text={`${businessServices.length} услуг для магазинов, офисов, кафе, салонов и локальных брендов. Начните с одной задачи — остальное подключим, когда будете готовы.`}
+        text={`${businessServices.length} ${pluralServices(businessServices.length)} для магазинов, офисов, кафе, салонов и локальных брендов. Начните с одной задачи — остальное подключим, когда будете готовы.`}
       />
 
       <div class="catalog-grid">

@@ -6,7 +6,7 @@ import Icon from '../components/Icon.astro';
 import PageHero from '../components/PageHero.astro';
 import SectionHead from '../components/SectionHead.astro';
 import site from '../data/site.json';
-import { services } from '../data/services';
+import { pluralServices, services } from '../data/services';
 import { breadcrumbSchema } from '../lib/schema';
 
 const baseUrl = Astro.site ?? Astro.url.origin;
@@ -148,7 +148,7 @@ const guarantees = [
           </div>
           <div class="story-fact">
             <span>{services.length}</span>
-            <p>услуги для бизнеса и частных клиентов</p>
+            <p>{pluralServices(services.length)} для бизнеса и частных клиентов</p>
           </div>
           <div class="story-fact">
             <span>15</span>
