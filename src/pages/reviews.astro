@@ -6,6 +6,7 @@ import PageHero from '../components/PageHero.astro';
 import ReviewCard from '../components/ReviewCard.astro';
 import ReviewForm from '../components/ReviewForm.astro';
 import SectionHead from '../components/SectionHead.astro';
+import TwoGisWidget from '../components/TwoGisWidget.astro';
 import site from '../data/site.json';
 import { averageRating, reviews, twoGis } from '../data/reviews';
 import { breadcrumbSchema } from '../lib/schema';
@@ -21,10 +22,6 @@ const average = averageRating(published);
 const hasReviews = published.length > 0;
 const twoGisUrl = twoGis.cardUrl || twoGis.searchUrl;
 const hasTwoGisCard = Boolean(twoGis.cardUrl);
-const formatDate = (value: string): string =>
-  new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).format(new Date(value));
-const twoGisUpdated = twoGis.updatedAt ? formatDate(twoGis.updatedAt) : '';
-const twoGisReview = twoGis.latestReview;
 
 const jsonLd: Array<Record<string, unknown>> = [breadcrumbSchema(baseUrl, crumbs)];
 
@@ -230,15 +227,14 @@ const principles = [
           <p class="eyebrow twogis-eyebrow">Отзывы на карте</p>
           <h2>IVA в 2ГИС</h2>
           <p class="twogis-lead">
-            Карточка в 2ГИС — независимая площадка. Отзывы там оставляют пользователи карт,
-            и мы не можем их отредактировать или удалить. Это ещё одна точка, где можно
-            проверить компанию и почитать свежие впечатления.
+            Живая карточка компании: отзывы и рейтинг подгружаются напрямую из 2ГИС.
+            Никаких вручную обновляемых цифр — вы видите то же, что и пользователи карт.
           </p>
 
           <ul class="twogis-points" role="list">
-            <li><Icon name="check" size={17} /> Независимые отзывы пользователей карт</li>
-            <li><Icon name="map-pin" size={17} /> Актуальные контакты, адрес и рейтинг</li>
-            <li><Icon name="external-link" size={17} /> Отзыв можно оставить прямо на карте</li>
+            <li><Icon name="refresh" size={17} /> Актуальные отзывы и рейтинг без ручных обновлений</li>
+            <li><Icon name="message" size={17} /> Свой отзыв можно оставить через 2ГИС</li>
+            <li><Icon name="shield" size={17} /> Независимая площадка: мы не редактируем отзывы</li>
           </ul>
 
           <div class="twogis-actions">
@@ -248,87 +244,25 @@ const principles = [
             </a>
             <span class="twogis-hint">Откроется в новой вкладке</span>
           </div>
-        </div>
 
-        <div class="twogis-panel">
-          <span class="twogis-badge">
-            <span class="twogis-badge-dot" aria-hidden="true"></span>
-            Карточка компании
-          </span>
-          <div class="twogis-mark" aria-label="2ГИС">2ГИС</div>
-
-          {
-            twoGis.rating !== null ? (
-              <div class="twogis-rating">
-                <strong>{twoGis.rating.toFixed(1)}</strong>
-                <span class="twogis-stars" role="img" aria-label={`Рейтинг ${twoGis.rating} из 5`}>
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <Icon
-                      name="star"
-                      size={18}
-                      class:list={['twogis-star', { 'is-filled': star <= Math.round(twoGis.rating ?? 0) }]}
-                    />
-                  ))}
-                </span>
-                {twoGis.reviewsCount !== null && (
-                  <small>{twoGis.reviewsCount} {twoGis.reviewsCount === 1 ? 'отзыв' : twoGis.reviewsCount < 5 ? 'отзыва' : 'отзывов'}</small>
-                )}
-                {twoGisUpdated && <small class="twogis-updated">Данные на {twoGisUpdated}</small>}
-              </div>
-            ) : (
-              <p class="twogis-panel-note">
-                Актуальный рейтинг и все отзывы — на карточке 2ГИС. Сайт не дублирует чужие оценки,
-                чтобы они не устаревали.
-              </p>
-            )
-          }
-
-          <a class="btn btn--secondary btn--block twogis-panel-link" href={twoGisUrl} target="_blank" rel="noopener noreferrer">
-            {hasTwoGisCard ? 'Перейти к отзывам' : 'Открыть поиск по Екатеринбургу'}
-            <Icon name="arrow-up-right" size={17} />
-          </a>
-
-          <p class="twogis-disclaimer">
-            {hasTwoGisCard
-              ? 'Отзывы и рейтинг принадлежат 2ГИС и могут обновляться на стороне сервиса.'
-              : 'Пока ведём на поиск по Екатеринбургу — так вы не попадёте на чужую организацию с похожим названием.'}
+          <p class="twogis-note">
+            Виджет предоставлен 2ГИС. Если он не загрузился, откройте карточку по кнопке выше —
+            отзывы и рейтинг останутся доступны.
           </p>
         </div>
 
-        {
-          twoGisReview && (
-            <figure class="twogis-review">
-              <div class="twogis-review-head">
-                <span class="twogis-review-source">
-                  <Icon name="star" size={14} />
-                  Отзыв с 2ГИС
-                </span>
-                <span
-                  class="twogis-review-stars"
-                  role="img"
-                  aria-label={`Оценка ${twoGisReview.rating} из 5`}
-                >
-                  {[1, 2, 3, 4, 5].map((star) => (
-                    <Icon
-                      name="star"
-                      size={15}
-                      class:list={['twogis-review-star', { 'is-filled': star <= twoGisReview.rating }]}
-                    />
-                  ))}
-                </span>
-              </div>
-              <blockquote>{twoGisReview.text}</blockquote>
-              <figcaption>
-                <span class="twogis-review-author">{twoGisReview.author}</span>
-                <time datetime={twoGisReview.date}>{formatDate(twoGisReview.date)}</time>
-                <a href={twoGisUrl} target="_blank" rel="noopener noreferrer">
-                  Читать на 2ГИС
-                  <Icon name="external-link" size={14} />
-                </a>
-              </figcaption>
-            </figure>
-          )
-        }
+        <div class="twogis-widget">
+          <span class="twogis-live">
+            <span class="twogis-live-dot" aria-hidden="true"></span>
+            Виджет 2ГИС · обновляется автоматически
+          </span>
+
+          <TwoGisWidget />
+
+          <p class="twogis-widget-note">
+            Отзывы принадлежат пользователям 2ГИС. Мы не влияем на их содержание и оценки.
+          </p>
+        </div>
       </div>
     </div>
   </section>
@@ -667,14 +601,15 @@ const principles = [
   .twogis-card {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(0, 1.25fr) minmax(280px, 0.75fr);
-    gap: clamp(26px, 4vw, 48px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 546px);
+    gap: clamp(28px, 4vw, 56px);
     align-items: center;
     overflow: hidden;
-    padding: clamp(26px, 4vw, 46px);
+    padding: clamp(26px, 4vw, 48px);
     border: 1px solid rgba(0, 166, 81, 0.22);
     border-radius: var(--radius-xl);
     background:
+      radial-gradient(560px 300px at 100% 0%, rgba(0, 166, 81, 0.09), transparent 68%),
       linear-gradient(135deg, rgba(0, 166, 81, 0.07), rgba(255, 255, 255, 0) 46%),
       var(--surface);
     box-shadow: var(--shadow);
@@ -704,8 +639,9 @@ const principles = [
   }
 
   .twogis-copy,
-  .twogis-panel {
+  .twogis-widget {
     position: relative;
+    z-index: 1;
   }
 
   .twogis-eyebrow {
@@ -764,184 +700,94 @@ const principles = [
     font-size: 0.76rem;
   }
 
-  .twogis-panel {
-    display: grid;
-    justify-items: center;
-    gap: 12px;
-    padding: 24px 22px;
-    border: 1px solid rgba(0, 166, 81, 0.24);
-    border-radius: var(--radius-lg);
-    background:
-      radial-gradient(240px 160px at 50% 0%, rgba(0, 166, 81, 0.12), transparent 72%),
-      #ffffff;
-    text-align: center;
-    box-shadow: 0 20px 50px rgba(0, 130, 66, 0.1);
-  }
-
-  .twogis-badge {
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    padding: 4px 10px;
-    border-radius: 999px;
-    background: rgba(0, 166, 81, 0.09);
-    color: #008a45;
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-  }
-
-  .twogis-badge-dot {
-    width: 6px;
-    height: 6px;
-    border-radius: 50%;
-    background: #00a651;
-  }
-
-  .twogis-mark {
-    font-family: var(--font-display);
-    font-size: clamp(2.1rem, 4vw, 2.8rem);
-    font-weight: 700;
-    letter-spacing: -0.05em;
-    line-height: 1;
-    color: #00a651;
-  }
-
-  .twogis-panel-note {
-    max-width: 30ch;
-    color: var(--ink-soft);
-    font-size: 0.8rem;
-    line-height: 1.5;
-  }
-
-  .twogis-rating {
-    display: grid;
-    justify-items: center;
-    gap: 4px;
-  }
-
-  .twogis-rating strong {
-    font-family: var(--font-display);
-    font-size: 2rem;
-    line-height: 1;
-  }
-
-  .twogis-stars {
-    display: inline-flex;
-    gap: 1px;
-    color: #d6cdbb;
-  }
-
-  .twogis-stars :global(.is-filled) {
-    fill: #f3b11e;
-    stroke: #e2a00b;
-  }
-
-  .twogis-rating small {
+  .twogis-note {
+    max-width: 54ch;
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(0, 166, 81, 0.16);
     color: var(--ink-soft);
     font-size: 0.76rem;
+    line-height: 1.55;
   }
 
-  .twogis-panel-link {
-    width: 100%;
-    margin-top: 4px;
-    border-color: rgba(0, 166, 81, 0.3);
-    color: #007a3d;
-  }
-
-  .twogis-panel-link:hover {
-    border-color: rgba(0, 166, 81, 0.55);
-    background: rgba(0, 166, 81, 0.07);
-  }
-
-  .twogis-disclaimer {
-    color: var(--ink-soft);
-    font-size: 0.68rem;
-    line-height: 1.45;
-  }
-
-  .twogis-updated {
-    color: var(--ink-soft);
-    font-size: 0.68rem;
-  }
-
-  .twogis-review {
-    grid-column: 1 / -1;
+  .twogis-widget {
     display: grid;
-    gap: 10px;
-    margin: 0;
-    padding-top: clamp(20px, 3vw, 28px);
-    border-top: 1px solid rgba(0, 166, 81, 0.18);
-  }
-
-  .twogis-review-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
     gap: 12px;
+    width: 100%;
+    max-width: 546px;
+    min-width: 0;
+    justify-self: end;
   }
 
-  .twogis-review-source {
+  .twogis-live {
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    padding: 4px 10px;
+    gap: 8px;
+    justify-self: start;
+    padding: 6px 12px;
+    border: 1px solid rgba(0, 166, 81, 0.22);
     border-radius: 999px;
-    background: rgba(0, 166, 81, 0.09);
+    background: rgba(255, 255, 255, 0.78);
     color: #007a3d;
-    font-size: 0.7rem;
+    font-size: 0.68rem;
     font-weight: 700;
     letter-spacing: 0.05em;
     text-transform: uppercase;
   }
 
-  .twogis-review-stars {
-    display: inline-flex;
-    gap: 1px;
-    color: #d6cdbb;
+  .twogis-live-dot {
+    position: relative;
+    width: 7px;
+    height: 7px;
+    flex: 0 0 7px;
+    border-radius: 50%;
+    background: #00a651;
+    box-shadow: 0 0 0 3px rgba(0, 166, 81, 0.14);
   }
 
-  .twogis-review-stars :global(.is-filled) {
-    fill: #f3b11e;
-    stroke: #e2a00b;
+  .twogis-live-dot::after {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border: 1px solid rgba(0, 166, 81, 0.5);
+    border-radius: 50%;
+    animation: twogis-pulse 2.4s ease-out infinite;
   }
 
-  .twogis-review blockquote {
-    max-width: 82ch;
-    margin: 0;
-    color: var(--ink);
-    font-size: 0.92rem;
-    line-height: 1.62;
-    overflow-wrap: anywhere;
-  }
-
-  .twogis-review figcaption {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px 14px;
+  .twogis-widget-note {
     color: var(--ink-soft);
-    font-size: 0.78rem;
+    font-size: 0.7rem;
+    line-height: 1.5;
+    text-align: center;
   }
 
-  .twogis-review-author {
-    color: var(--ink);
-    font-weight: 600;
+  @keyframes twogis-pulse {
+    0% {
+      transform: scale(0.7);
+      opacity: 0.9;
+    }
+
+    70%,
+    100% {
+      transform: scale(1.35);
+      opacity: 0;
+    }
   }
 
-  .twogis-review figcaption a {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    margin-left: auto;
-    color: #007a3d;
-    font-weight: 600;
-  }
+  @media (max-width: 1120px) {
+    .twogis-card {
+      grid-template-columns: 1fr;
+      align-items: start;
+    }
 
-  .twogis-review figcaption a:hover {
-    text-decoration: underline;
-    text-underline-offset: 3px;
+    .twogis-copy {
+      max-width: 640px;
+    }
+
+    .twogis-widget {
+      justify-self: center;
+      max-width: min(100%, 546px);
+    }
   }
 
   @media (max-width: 1040px) {
@@ -953,17 +799,6 @@ const principles = [
       position: static;
       grid-row: 2;
       max-width: 620px;
-    }
-  }
-
-  @media (max-width: 920px) {
-    .twogis-card {
-      grid-template-columns: 1fr;
-    }
-
-    .twogis-panel {
-      justify-self: start;
-      width: min(100%, 420px);
     }
   }
 
@@ -993,6 +828,20 @@ const principles = [
 
     .twogis-hint {
       justify-self: start;
+    }
+
+    .twogis-live {
+      font-size: 0.62rem;
+    }
+
+    .twogis-widget-note {
+      text-align: left;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .twogis-live-dot::after {
+      animation: none;
     }
   }
 </style>

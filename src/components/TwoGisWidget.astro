@@ -1,0 +1,89 @@
+---
+interface Props {
+  title?: string;
+}
+
+const { title = 'Отзывы IVA на 2ГИС' } = Astro.props;
+---
+
+<div class="twogis-widget-shell">
+  <iframe
+    id="big_light_70000001120233944"
+    title={title}
+    frameborder="0"
+    width="528"
+    height="824"
+    sandbox="allow-modals allow-forms allow-scripts allow-same-origin allow-popups allow-top-navigation-by-user-activation"
+  ></iframe>
+
+  <noscript>
+    <p class="twogis-widget-fallback">
+      Для просмотра отзывов включите JavaScript или
+      <a href="https://go.2gis.com/H5SEm" target="_blank" rel="noopener noreferrer">откройте карточку в 2ГИС</a>.
+    </p>
+  </noscript>
+</div>
+
+<script is:inline>
+  ((r, u) => {
+    const frame = document.getElementById(r);
+    if (!frame) return;
+    frame.contentWindow.document.open();
+    frame.contentWindow.document.write(decodeURIComponent(escape(atob(u))));
+    frame.contentWindow.document.close();
+  })(
+    'big_light_70000001120233944',
+    'PGhlYWQ+PHNjcmlwdCB0eXBlPSJ0ZXh0L2phdmFzY3JpcHQiPgogICAgd2luZG93Ll9fc2l6ZV9fPSdiaWcnOwogICAgd2luZG93Ll9fdGhlbWVfXz0nbGlnaHQnOwogICAgd2luZG93Ll9fYnJhbmNoSWRfXz0nNzAwMDAwMDExMjAyMzM5NDQnCiAgICB3aW5kb3cuX19vcmdJZF9fPSc3MDAwMDAwMTEyMDIzMzk0MycKICAgPC9zY3JpcHQ+PHNjcmlwdCBjcm9zc29yaWdpbj0iYW5vbnltb3VzIiB0eXBlPSJtb2R1bGUiIHNyYz0iaHR0cHM6Ly9kaXNrLjJnaXMuY29tL3dpZGdldC1jb25zdHJ1Y3Rvci9hc3NldHMvaWZyYW1lLmpzIj48L3NjcmlwdD48bGluayByZWw9Im1vZHVsZXByZWxvYWQiIGNyb3NzaWdpbj0iYW5vbnltb3VzIiBocmVmPSJodHRwczovL2Rpc2suMmdpcy5jb20vd2lkZ2V0LWNvbnN0cnVjdG9yL2Fzc2V0cy9kZWZhdWx0cy5qcyI+PGxpbmsgcmVsPSJzdHlsZXNoZWV0IiBjcm9zc29yaWdpbj0iYW5vbnltb3VzIiBocmVmPSJodHRwczovL2Rpc2suMmdpcy5jb20vd2lkZ2V0LWNvbnN0cnVjdG9yL2Fzc2V0cy9kZWZhdWx0cy5jc3MiPjwvaGVhZD48Ym9keT48ZGl2IGlkPSJpZnJhbWUiPjwvZGl2PjwvYm9keT4=',
+  );
+</script>
+
+<style>
+  .twogis-widget-shell {
+    position: relative;
+    width: 100%;
+    overflow: hidden;
+    padding: 8px;
+    border: 1px solid rgba(0, 166, 81, 0.2);
+    border-radius: 24px;
+    background: #ffffff;
+    box-shadow:
+      0 24px 60px rgba(0, 110, 55, 0.14),
+      0 1px 0 rgba(255, 255, 255, 0.9) inset;
+  }
+
+  .twogis-widget-shell iframe {
+    display: block;
+    width: 100%;
+    height: 824px;
+    border: 0;
+    border-radius: 17px;
+    background: #ffffff;
+  }
+
+  .twogis-widget-fallback {
+    margin: 0;
+    padding: 18px;
+    color: var(--ink-soft);
+    font-size: 0.9rem;
+    line-height: 1.6;
+  }
+
+  .twogis-widget-fallback a {
+    color: #007a3d;
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (max-width: 560px) {
+    .twogis-widget-shell {
+      padding: 6px;
+      border-radius: 20px;
+    }
+
+    .twogis-widget-shell iframe {
+      height: 780px;
+      border-radius: 15px;
+    }
+  }
+</style>
