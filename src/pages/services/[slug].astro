@@ -100,7 +100,7 @@ const trust = [
       <p class="price-card-note">{content.priceNote}</p>
       <p class="price-card-footnote">{PRICE_FOOTNOTE}</p>
       {service.extras.length > 0 && (
-        <p class="price-card-footnote">{service.extras.join(', ')} оплачиваются отдельно.</p>
+        <p class="price-card-footnote">{service.extras.join(' ')}</p>
       )}
       {service.guaranteeNote && <p class="price-card-guarantee">{service.guaranteeNote}</p>}
 

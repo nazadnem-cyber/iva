@@ -1864,12 +1864,32 @@ function briefStep(form: HTMLFormElement): number {
   return value >= 1 && value <= 3 ? value : 1;
 }
 
+function syncBriefDistrict(form: HTMLFormElement): void {
+  const format = form.querySelector<HTMLSelectElement>('[name="format"]');
+  const input = form.querySelector<HTMLInputElement>('[name="district"]');
+  const field = form.querySelector<HTMLElement>('[data-brief-district]');
+  const needsDistrict = format?.value === 'Выезд по Екатеринбургу';
+
+  if (field) field.hidden = !needsDistrict;
+  if (!input) return;
+
+  input.disabled = !needsDistrict;
+  if (needsDistrict) {
+    input.required = true;
+  } else {
+    input.required = false;
+    input.value = '';
+    setFieldError(form, 'district', '');
+  }
+}
+
 function refreshBriefMode(form: HTMLFormElement): void {
   const segment = briefSegment(form);
   const business = form.querySelector<HTMLElement>('[data-brief-business]');
   const privatePane = form.querySelector<HTMLElement>('[data-brief-private]');
   if (business) business.hidden = segment !== 'business';
   if (privatePane) privatePane.hidden = segment !== 'private';
+  syncBriefDistrict(form);
 
   const service = form.querySelector<HTMLSelectElement>('[data-brief-service]');
   if (!service) return;
@@ -2012,8 +2032,12 @@ function validateBriefStep(form: HTMLFormElement, step: number): boolean {
       const urgency = form.querySelector<HTMLSelectElement>('[name="urgency"]');
       if (!format?.value) fail('format', 'Выберите формат');
       else setFieldError(form, 'format', '');
-      if (!district?.value.trim()) fail('district', 'Укажите район — хотя бы примерно');
-      else setFieldError(form, 'district', '');
+      if (format?.value === 'Выезд по Екатеринбургу') {
+        if (!district?.value.trim()) fail('district', 'Укажите район — хотя бы примерно');
+        else setFieldError(form, 'district', '');
+      } else {
+        setFieldError(form, 'district', '');
+      }
       if (!urgency?.value) fail('urgency', 'Выберите срочность');
       else setFieldError(form, 'urgency', '');
     }
@@ -2139,9 +2163,12 @@ async function submitBrief(form: HTMLFormElement): Promise<void> {
     turnstileToken: token?.value ?? '',
   };
 
+  const formatValue = form.querySelector<HTMLSelectElement>('[name="format"]')?.value ?? '';
   for (const key of ['scale', 'site', 'budget', 'format', 'district', 'urgency']) {
     const field = form.querySelector<HTMLInputElement | HTMLSelectElement>(`[name="${key}"]`);
-    if (field?.value) payload[key] = field.value;
+    if (!field || field.disabled || !field.value) continue;
+    if (key === 'district' && formatValue !== 'Выезд по Екатеринбургу') continue;
+    payload[key] = field.value;
   }
 
   const leadText = buildLeadText(payload);
@@ -2205,6 +2232,15 @@ function initBriefForm(form: HTMLFormElement, signal: AbortSignal): void {
       saveBriefDraft(form);
     }, { signal });
   });
+
+  form.querySelector<HTMLSelectElement>('[name="format"]')?.addEventListener(
+    'change',
+    () => {
+      syncBriefDistrict(form);
+      saveBriefDraft(form);
+    },
+    { signal },
+  );
 
   service?.addEventListener(
     'change',

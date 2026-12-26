@@ -220,7 +220,7 @@ const id = (name: string): string => `${uid}-${name}`;
                     <p class="field-error" data-error-for="format" aria-live="polite"></p>
                   </div>
 
-                  <div class="field">
+                  <div class="field" data-brief-district hidden>
                     <label for={id('district')}>Район <span class="req" aria-hidden="true">*</span></label>
                     <input
                       id={id('district')}
@@ -228,6 +228,7 @@ const id = (name: string): string => `${uid}-${name}`;
                       name="district"
                       placeholder="Например: Академический"
                       maxlength="120"
+                      disabled
                     />
                     <p class="field-error" data-error-for="district" aria-live="polite"></p>
                   </div>
@@ -389,7 +390,7 @@ const id = (name: string): string => `${uid}-${name}`;
       </div>
 
       <aside class="brief-aside">
-        <BriefQuestions variant="compact" />
+        <BriefQuestions variant="compact" showCta={false} />
       </aside>
     </div>
   </section>

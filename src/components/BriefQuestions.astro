@@ -3,9 +3,10 @@ import Icon from './Icon.astro';
 
 interface Props {
   variant?: 'compact' | 'full';
+  showCta?: boolean;
 }
 
-const { variant = 'full' } = Astro.props;
+const { variant = 'full', showCta = true } = Astro.props;
 const base = import.meta.env.BASE_URL;
 
 const questions = [
@@ -53,10 +54,14 @@ const questions = [
     }
   </ol>
 
-  <a class="btn btn--primary btn--sm brief-questions-cta" href={`${base}brief/`}>
-    Пройти бриф
-    <Icon name="arrow-right" size={17} />
-  </a>
+  {
+    showCta && (
+      <a class="btn btn--primary btn--sm brief-questions-cta" href={`${base}brief/`}>
+        Пройти бриф
+        <Icon name="arrow-right" size={17} />
+      </a>
+    )
+  }
 </section>
 
 <style>
