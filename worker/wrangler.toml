@@ -22,17 +22,14 @@ account_id = "56acd1a72b31b3fbcac3b925a5f7f970"
 # ZOHO_ACCOUNTS_DOMAIN / ZOHO_MAIL_DOMAIN — необязательно, по умолчанию .com
 #
 # Резерв заявок: KV namespace LEADS (TTL 90 дней).
-# Создайте namespace и вставьте его id:
-#   npx wrangler kv namespace create LEADS
-# Затем раскомментируйте блок ниже.
 
 [vars]
 ALLOWED_ORIGINS = "https://ivaviva.ru,https://www.ivaviva.ru,https://iva-21y.pages.dev,https://nazadnem-cyber.github.io,http://localhost:4321"
 MAIL_FROM = "site@ivaviva.ru"
 
-# [[kv_namespaces]]
-# binding = "LEADS"
-# id = "<id из вывода wrangler kv namespace create LEADS>"
+[[kv_namespaces]]
+binding = "LEADS"
+id = "7cf7419c1eda4db7b36dbd4d5c3cf525"
 
 [[send_email]]
 name = "EMAIL"
