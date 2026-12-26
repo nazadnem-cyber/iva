@@ -1,19 +1,23 @@
 ---
-import type { Service } from '../data/services';
-import { audienceLabel, directionById, PRICE_FOOTNOTE } from '../data/services';
+import type { AudienceFilter, Service } from '../data/services';
+import { audienceLabel, directionById, PRICE_FOOTNOTE, serviceTitle } from '../data/services';
+import { articlesByService } from '../data/relatedContent';
 import Icon from './Icon.astro';
 
 interface Props {
   service: Service;
   variant?: 'full' | 'compact';
   index?: number;
+  audience?: AudienceFilter;
 }
 
-const { service, variant = 'full', index = 0 } = Astro.props;
+const { service, variant = 'full', index = 0, audience = 'all' } = Astro.props;
 const direction = directionById[service.direction];
 const accentStyle = `--accent: ${direction.color}; --accent-soft: ${direction.soft}; --reveal-delay: ${(index % 3) * 70}ms;`;
 const base = import.meta.env.BASE_URL;
 const extrasLine = service.extras.join(' ');
+const displayTitle = serviceTitle(service, audience);
+const relatedArticles = articlesByService[service.slug] ?? [];
 ---
 
 {
@@ -31,7 +35,7 @@ const extrasLine = service.extras.join(' ');
       </span>
       <span class="mini-body">
         <span class="mini-cat">{service.category}</span>
-        <span class="mini-title">{service.title}</span>
+        <span class="mini-title">{displayTitle}</span>
         <span class="mini-text">{service.short}</span>
         <span class="mini-price">от {service.priceFrom}</span>
         {service.visit && (
@@ -64,7 +68,7 @@ const extrasLine = service.extras.join(' ');
 
       <h3 class="service-title">
         <a href={`${base}services/${service.slug}/`}>
-          {service.title}
+          {displayTitle}
           <Icon name="arrow-up-right" size={17} />
         </a>
       </h3>
@@ -112,6 +116,23 @@ const extrasLine = service.extras.join(' ');
           <Icon name="arrow-right" size={16} />
         </a>
       </div>
+
+      {relatedArticles.length > 0 && (
+        <div class="service-related">
+          <p class="service-related-title">Читайте по теме</p>
+          <ul role="list">
+            {relatedArticles.map((article) => (
+              <li>
+                <a href={`${base}news/${article.slug}/`}>
+                  <Icon name="file-text" size={15} />
+                  {article.label}
+                  <Icon name="arrow-right" size={15} />
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </article>
   )
 }
@@ -440,6 +461,61 @@ const extrasLine = service.extras.join(' ');
   }
 
   .service-more:hover :global(svg) {
+    transform: translateX(3px);
+  }
+
+  .service-related {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px dashed var(--line);
+  }
+
+  .service-related-title {
+    margin-bottom: 6px;
+    color: var(--ink-soft);
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .service-related ul {
+    display: grid;
+    gap: 2px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .service-related a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    color: var(--ink);
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1.35;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--accent) 38%, transparent);
+    text-underline-offset: 3px;
+  }
+
+  .service-related a:hover {
+    color: var(--accent);
+    text-decoration-color: currentColor;
+  }
+
+  .service-related :global(svg) {
+    flex: 0 0 auto;
+    color: var(--accent);
+  }
+
+  .service-related a :global(svg:last-child) {
+    transition: transform 0.3s var(--ease);
+  }
+
+  .service-related a:hover :global(svg:last-child) {
     transform: translateX(3px);
   }
 

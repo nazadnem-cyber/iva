@@ -14,6 +14,7 @@ import site from '../../data/site.json';
 import { audienceLabel, directionById, PRICE_FOOTNOTE, services } from '../../data/services';
 import type { Service } from '../../data/services';
 import { servicePages } from '../../data/servicePages';
+import { articlesByService } from '../../data/relatedContent';
 import { breadcrumbSchema, faqSchema, servicePageSchema } from '../../lib/schema';
 
 export function getStaticPaths() {
@@ -47,6 +48,7 @@ const crumbs = [
 const related = content.related
   .map((slug) => services.find((item) => item.slug === slug))
   .filter((item): item is Service => Boolean(item));
+const relatedArticles = articlesByService[service.slug] ?? [];
 
 const jsonLd = [
   servicePageSchema({ baseUrl, service, content }),
@@ -332,6 +334,32 @@ const trust = [
     />
 
     <ServiceCases service={service.slug} basePath={base} />
+
+    {
+      relatedArticles.length > 0 && (
+        <section class="section section--tight articles-section">
+          <div class="container">
+            <div class="articles-panel" data-reveal>
+              <div>
+                <p class="eyebrow" style="color: var(--accent);">Читайте по теме</p>
+                <h2>Полезная заметка к услуге</h2>
+              </div>
+              <ul class="articles-list" role="list">
+                {relatedArticles.map((article) => (
+                  <li>
+                    <a href={`${base}news/${article.slug}/`}>
+                      <Icon name="file-text" size={18} />
+                      <span>{article.label}</span>
+                      <Icon name="arrow-right" size={16} />
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+      )
+    }
 
     <section class="section section--surface brief-section">
       <div class="container">
@@ -845,6 +873,70 @@ const trust = [
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 16px;
+  }
+
+  .articles-panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px 28px;
+    padding: clamp(20px, 3vw, 28px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .articles-panel h2 {
+    margin-top: 2px;
+    font-size: clamp(1.25rem, 2vw, 1.6rem);
+  }
+
+  .articles-list {
+    display: grid;
+    gap: 6px;
+    flex: 1 1 320px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .articles-list a {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 9px 13px;
+    border: 1px solid color-mix(in srgb, var(--accent) 22%, var(--line));
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--accent-soft) 55%, var(--surface));
+    color: var(--ink);
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.4;
+    transition:
+      border-color 0.3s var(--ease),
+      color 0.3s var(--ease);
+  }
+
+  .articles-list a:hover {
+    border-color: color-mix(in srgb, var(--accent) 55%, var(--line));
+    color: var(--accent);
+  }
+
+  .articles-list :global(svg) {
+    flex: 0 0 auto;
+    color: var(--accent);
+  }
+
+  .articles-list a :global(svg:last-child) {
+    margin-left: auto;
+    transition: transform 0.3s var(--ease);
+  }
+
+  .articles-list a:hover :global(svg:last-child) {
+    transform: translateX(3px);
   }
 
   @media (max-width: 1024px) {

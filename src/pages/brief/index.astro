@@ -4,7 +4,7 @@ import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import BriefQuestions from '../../components/BriefQuestions.astro';
 import Icon from '../../components/Icon.astro';
 import site from '../../data/site.json';
-import { BUSINESS_DETAIL_SLUGS, serviceFormGroups } from '../../data/services';
+import { BUSINESS_DETAIL_SLUGS, serviceFormGroups, serviceTitle } from '../../data/services';
 import { breadcrumbSchema } from '../../lib/schema';
 
 const baseUrl = Astro.site ?? Astro.url.origin;
@@ -115,9 +115,11 @@ const id = (name: string): string => `${uid}-${name}`;
                               data-segment={service.segments.join(' ')}
                               data-direction={service.direction}
                               data-needs-site={BUSINESS_DETAIL_SLUGS.has(service.slug) ? 'true' : 'false'}
-                              data-label={service.title}
+                              data-label={serviceTitle(service, 'business')}
+                              data-title-business={serviceTitle(service, 'business')}
+                              data-title-private={serviceTitle(service, 'private')}
                             >
-                              {service.title}
+                              {serviceTitle(service, 'business')}
                             </option>
                           ))}
                         </optgroup>

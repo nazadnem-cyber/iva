@@ -30,6 +30,7 @@ export interface Service {
   segments: AudienceId[];
   category: string;
   title: string;
+  titleBySegment?: Partial<Record<AudienceId, string>>;
   short: string;
   description: string;
   includes: string[];
@@ -332,7 +333,11 @@ export const services: Service[] = [
     segment: 'business',
     segments: ['business', 'private'],
     category: 'ИТ и техника',
-    title: 'Настройка Wi-Fi и домашней сети',
+    title: 'Настройка Wi-Fi и сети',
+    titleBySegment: {
+      business: 'Настройка Wi-Fi и локальной сети в офисе/магазине',
+      private: 'Настройка Wi-Fi и домашней сети',
+    },
     short: 'Стабильный интернет в каждой комнате и офисе.',
     description:
       'Разбираемся, почему Wi-Fi обрывается, не добивает до дальней комнаты или тормозит на нескольких устройствах. Подбираем роутер или mesh-систему, настраиваем сеть, гостевой доступ и защиту, подключаем ТВ, принтеры и умные устройства.',
@@ -351,7 +356,7 @@ export const services: Service[] = [
     term: '1 день',
     launch: 'Настройка — 1 день',
     visit: true,
-    forWhom: 'Для квартир, домов и небольших офисов',
+    forWhom: 'Для квартир, домов, небольших офисов и магазинов',
   },
   {
     slug: 'data-recovery',
@@ -672,6 +677,12 @@ export function servicesForAudience(id: AudienceId): Service[] {
 }
 
 export type AudienceFilter = AudienceId | 'all';
+
+export function serviceTitle(service: Service, audience: AudienceFilter = 'all'): string {
+  if (!service.titleBySegment) return service.title;
+  if (audience === 'private') return service.titleBySegment.private ?? service.title;
+  return service.titleBySegment.business ?? service.title;
+}
 
 export function servicesForForm(audience: AudienceFilter = 'all'): Service[] {
   if (audience === 'all') return services;

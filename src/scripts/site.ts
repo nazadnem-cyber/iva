@@ -1968,7 +1968,16 @@ function renderBriefServices(
     if (items.length === 0) continue;
     const optgroup = document.createElement('optgroup');
     optgroup.label = group.label;
-    items.forEach((option) => optgroup.append(option.cloneNode(true)));
+    items.forEach((option) => {
+      const clone = option.cloneNode(true) as HTMLOptionElement;
+      const segmentTitle =
+        segment === 'private' ? clone.dataset.titlePrivate : clone.dataset.titleBusiness;
+      if (segmentTitle) {
+        clone.textContent = segmentTitle;
+        clone.dataset.label = segmentTitle;
+      }
+      optgroup.append(clone);
+    });
     service.append(optgroup);
   }
 

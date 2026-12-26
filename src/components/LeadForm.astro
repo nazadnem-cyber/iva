@@ -1,6 +1,6 @@
 ---
 import site from '../data/site.json';
-import { serviceFormGroups, type AudienceFilter } from '../data/services';
+import { serviceFormGroups, serviceTitle, type AudienceFilter } from '../data/services';
 import Icon from './Icon.astro';
 
 interface Props {
@@ -129,7 +129,7 @@ const messagePlaceholder =
               <optgroup label={group.label}>
                 {group.items.map((service) => (
                   <option value={service.slug} selected={service.slug === selectedService}>
-                    {service.title}
+                    {serviceTitle(service, audience)}
                   </option>
                 ))}
               </optgroup>

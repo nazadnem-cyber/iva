@@ -154,7 +154,7 @@ const sharedCount = services.filter(
 
               <div class="services-grid">
                 {direction.items.map((service, index) => (
-                  <ServiceCard service={service} index={index} />
+                  <ServiceCard service={service} index={index} audience={audience.id} />
                 ))}
               </div>
 
