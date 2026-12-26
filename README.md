@@ -4,7 +4,7 @@
 
 - **Сайт:** собирается в `dist/`, деплоится на Cloudflare Pages.
 - **Контент:** Markdown в `src/content/news/`, редактируется через Decap CMS (`/admin/`).
-- **Заявки:** Cloudflare Worker → Telegram + Zoho Mail. Ничего не хранится на сервере.
+- **Заявки:** Cloudflare Pages Function / Worker → резерв в Cloudflare KV (`LEADS`, 90 дней) → Telegram + почта (Cloudflare Email Service / Zoho Mail).
 - **Контакты и реквизиты:** один файл `src/data/site.json`.
 
 ## Стек
@@ -96,11 +96,37 @@ scripts/             # генерация og.png и robots.txt
 | `TELEGRAM_BOT_TOKEN` | да, для `functions/api/lead.js` | Секрет BotFather — задаётся **только** в панели Cloudflare как Secret, не в репозитории |
 | `TELEGRAM_CHAT_ID` | да, для `functions/api/lead.js` | ID чата, куда приходят заявки |
 
+### Резерв заявок: Cloudflare KV (`LEADS`)
+
+Каждая заявка сначала сохраняется в KV namespace `LEADS` со сроком жизни 90 дней и статусом
+`pending`, затем отправляется в Telegram и на почту (до трёх повторных попыток на канал). После
+доставки статус обновляется на `sent` (доставлено хотя бы в один канал) или `failed` (не доставлено
+ни в один). Если binding `LEADS` не привязан, заявка всё равно доставляется — просто без резервной
+копии.
+
+1. Создайте namespace (локально или в панели Cloudflare → Workers & Pages → KV):
+
+   ```bash
+   npx wrangler kv namespace create LEADS
+   ```
+
+2. Для **Cloudflare Pages**: Settings → Bindings (или Functions → KV namespace bindings) →
+   добавьте binding с именем `LEADS` и созданным namespace для Production и Preview. Для почты
+   через Cloudflare Email Service добавьте binding `EMAIL` (Send email) и переменную `MAIL_TO`.
+3. Задайте секреты `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `MAIL_TO` в настройках Pages.
+4. Пересоберите деплой (Cloudflare Pages → Retry deployment): `PUBLIC_*` вшиваются на этапе сборки.
+
+Посмотреть резервную копию: `npx wrangler kv key get --binding=LEADS "<id заявки>"` или в панели
+Cloudflare → KV. Записи удаляются автоматически через 90 дней; по запросу пользователя заявку можно
+удалить раньше.
+
 После добавления переменных пересоберите деплой (Cloudflare Pages → Retry deployment), потому что `PUBLIC_*` вшиваются на этапе сборки.
 
 ## Воркер заявок (`worker/`)
 
-Принимает только `POST application/json`, проверяет CORS по `ALLOWED_ORIGINS`, длины полей, согласие, honeypot и timestamp (от 3 секунд до 2 часов). Отправляет заявку в Telegram и на почту параллельно и возвращает `{ "ok": true, "delivered": { "telegram": …, "email": … } }`, где `ok` — доставлено хотя бы в один канал. Тело заявки не логируется и нигде не сохраняется: ни KV, ни D1, ни R2, ни Queues.
+Принимает только `POST application/json`, проверяет CORS по `ALLOWED_ORIGINS`, длины полей, согласие, honeypot и timestamp (от 3 секунд до 2 часов), а также формат контакта под выбранный канал (email, Telegram `@ник`/`t.me/…`, телефон/WhatsApp `+7`). Сначала сохраняет заявку в Cloudflare KV (`LEADS`, TTL 90 дней, статус `pending` → `sent`/`failed`), затем отправляет в Telegram и на почту параллельно (до трёх повторных попыток на канал) и возвращает `{ "ok": true, "stored": true, "delivered": { "telegram": …, "email": … } }`, где `ok` — доставлено хотя бы в один канал. Если канал не настроен или недоступен, заявка остаётся в KV и доставляется через оставшийся канал.
+
+Добавьте binding `LEADS` в `worker/wrangler.toml` (см. закомментированный блок `[[kv_namespaces]]` и команду `npx wrangler kv namespace create LEADS`) и задеплойте воркер.
 
 ### 1. Telegram-бот
 

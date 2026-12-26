@@ -694,14 +694,33 @@ function isValidEmail(value: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
 }
 
+function isValidTelegram(value: string): boolean {
+  const raw = value.trim();
+  return (
+    /^@[a-zA-Z0-9_]{3,32}$/.test(raw) ||
+    /^(?:https?:\/\/)?(?:www\.)?t\.me\/[a-zA-Z0-9_]{3,32}\/?$/i.test(raw)
+  );
+}
+
+function isValidPhone(value: string): boolean {
+  const raw = value.trim();
+  if (!/^\+?[\d\s().-]+$/.test(raw)) return false;
+  const digits = raw.replace(/\D/g, '');
+  return digits.length === 11 && (digits.startsWith('7') || digits.startsWith('8'));
+}
+
 function contactError(channel: string, value: string): string {
   const raw = value.trim();
   if (!raw) return 'Оставьте контакт для ответа';
-  if (channel === 'email' && !isValidEmail(raw)) return 'Похоже, в email опечатка — проверьте адрес';
-  if (channel === 'telegram' && !(isValidContact(raw) && (/^@/.test(raw) || /^\+?\d/.test(raw)))) {
-    return 'Укажите @ник в Telegram или телефон';
+  if (channel === 'email') {
+    return isValidEmail(raw) ? '' : 'Похоже, в email опечатка — проверьте адрес';
   }
-  if (channel === 'phone' && !isValidContact(raw)) return 'Укажите телефон, например +7 900 000-00-00';
+  if (channel === 'telegram') {
+    return isValidTelegram(raw) ? '' : 'Укажите @ник или ссылку вида t.me/username';
+  }
+  if (channel === 'phone' || channel === 'whatsapp') {
+    return isValidPhone(raw) ? '' : 'Укажите телефон в формате +7 (900) 000-00-00';
+  }
   if (!isValidContact(raw)) return 'Укажите телефон, email или @ник в Telegram';
   return '';
 }
@@ -721,16 +740,26 @@ function applyChannel(form: HTMLFormElement): void {
     if (hint) hint.textContent = 'Пришлём смету и уточнения на почту.';
   } else if (channel === 'telegram') {
     if (label) label.innerHTML = 'Telegram <span class="req" aria-hidden="true">*</span>';
-    input.placeholder = '@username или +7 900 000-00-00';
+    input.placeholder = '@username или https://t.me/username';
     input.autocomplete = 'off';
     input.inputMode = 'text';
-    if (hint) hint.textContent = 'Можно оставить @ник или номер, привязанный к Telegram.';
+    if (hint) hint.textContent = 'Оставьте @ник или ссылку на профиль в Telegram.';
+  } else if (channel === 'whatsapp') {
+    if (label) label.innerHTML = 'WhatsApp <span class="req" aria-hidden="true">*</span>';
+    input.placeholder = '+7 900 000-00-00';
+    input.autocomplete = 'tel';
+    input.inputMode = 'tel';
+    if (hint) hint.textContent = 'Напишем в WhatsApp в рабочее время.';
   } else {
     if (label) label.innerHTML = 'Телефон <span class="req" aria-hidden="true">*</span>';
     input.placeholder = '+7 900 000-00-00';
     input.autocomplete = 'tel';
     input.inputMode = 'tel';
     if (hint) hint.textContent = 'Позвоним или напишем в мессенджер в рабочее время.';
+  }
+
+  if ((channel === 'phone' || channel === 'whatsapp') && /^[+\d\s().-]+$/.test(input.value.trim())) {
+    applyPhoneMask(input);
   }
 }
 
@@ -902,6 +931,7 @@ function isQueuedDelivery(delivered: unknown): boolean {
 function channelLabel(value: unknown): string {
   if (value === 'telegram') return 'Telegram';
   if (value === 'phone') return 'телефон';
+  if (value === 'whatsapp') return 'WhatsApp';
   if (value === 'email') return 'Email';
   return String(value ?? '');
 }
@@ -1153,9 +1183,10 @@ function initForms(signal: AbortSignal): void {
       const form = field.closest<HTMLFormElement>('[data-lead-form], [data-brief-form], [data-review-form]');
       if (!form) return;
 
+      const contactChannel = channelOf(form);
       if (
         field.name === 'contact' &&
-        channelOf(form) === 'phone' &&
+        (contactChannel === 'phone' || contactChannel === 'whatsapp') &&
         field instanceof HTMLInputElement &&
         form.matches('[data-lead-form], [data-brief-form]')
       ) {
@@ -1257,9 +1288,15 @@ const GITHUB_TOKEN = import.meta.env.PUBLIC_GITHUB_TOKEN ?? '';
 
 function buildLeadText(payload: Record<string, unknown>): string {
   const details: string[] = [];
+  if (payload.segment === 'private') details.push('Сегмент: частным клиентам');
+  else if (payload.segment === 'business') details.push('Сегмент: бизнесу');
   if (payload.scale) details.push(`Масштаб: ${String(payload.scale)}`);
   if (payload.site) details.push(`Сайт: ${String(payload.site)}`);
   if (payload.budget) details.push(`Бюджет: ${String(payload.budget)}`);
+  if (payload.deadline) details.push(`Желаемые сроки: ${String(payload.deadline)}`);
+  if (payload.hasBrand) details.push(`Логотип/фирстиль: ${String(payload.hasBrand)}`);
+  if (payload.references) details.push(`Референсы: ${String(payload.references)}`);
+  if (payload.socialLinks) details.push(`Соцсети и кабинеты: ${String(payload.socialLinks)}`);
   if (payload.format) details.push(`Формат: ${String(payload.format)}`);
   if (payload.district) details.push(`Район: ${String(payload.district)}`);
   if (payload.urgency) details.push(`Срочность: ${String(payload.urgency)}`);
@@ -1883,6 +1920,90 @@ function syncBriefDistrict(form: HTMLFormElement): void {
   }
 }
 
+interface BriefServiceTemplates {
+  placeholder: HTMLOptionElement | null;
+  groups: Array<{ label: string; options: HTMLOptionElement[] }>;
+  other: HTMLOptionElement | null;
+}
+
+const briefServiceTemplates = new WeakMap<HTMLSelectElement, BriefServiceTemplates>();
+
+function getBriefServiceTemplates(service: HTMLSelectElement): BriefServiceTemplates {
+  const cached = briefServiceTemplates.get(service);
+  if (cached) return cached;
+
+  const placeholder = service.querySelector<HTMLOptionElement>('option[value=""]');
+  const groups = Array.from(service.querySelectorAll('optgroup')).map((group) => ({
+    label: group.label,
+    options: Array.from(group.querySelectorAll('option')).map(
+      (option) => option.cloneNode(true) as HTMLOptionElement,
+    ),
+  }));
+  const other = service.querySelector<HTMLOptionElement>('option[value="other"]');
+  const templates: BriefServiceTemplates = {
+    placeholder: placeholder ? (placeholder.cloneNode(true) as HTMLOptionElement) : null,
+    groups,
+    other: other ? (other.cloneNode(true) as HTMLOptionElement) : null,
+  };
+  briefServiceTemplates.set(service, templates);
+  return templates;
+}
+
+function renderBriefServices(
+  form: HTMLFormElement,
+  segment: 'business' | 'private',
+  service: HTMLSelectElement,
+): void {
+  if (service.dataset.segmentMode === segment) return;
+
+  const templates = getBriefServiceTemplates(service);
+  const previous = service.value;
+  service.replaceChildren();
+  if (templates.placeholder) service.append(templates.placeholder.cloneNode(true));
+
+  for (const group of templates.groups) {
+    const items = group.options.filter((option) =>
+      (option.dataset.segment ?? 'business private').split(' ').includes(segment),
+    );
+    if (items.length === 0) continue;
+    const optgroup = document.createElement('optgroup');
+    optgroup.label = group.label;
+    items.forEach((option) => optgroup.append(option.cloneNode(true)));
+    service.append(optgroup);
+  }
+
+  if (templates.other) service.append(templates.other.cloneNode(true));
+
+  const allowed = previous !== '' && Array.from(service.options).some((option) => option.value === previous);
+  service.value = allowed ? previous : '';
+  service.dataset.segmentMode = segment;
+  if (previous !== '' && !allowed) setFieldError(form, 'service', '');
+}
+
+function briefServiceDirection(form: HTMLFormElement): 'it' | 'marketing' | 'design' {
+  const service = form.querySelector<HTMLSelectElement>('[data-brief-service]');
+  const direction = service?.selectedOptions[0]?.dataset.direction;
+  return direction === 'design' || direction === 'marketing' ? direction : 'it';
+}
+
+function refreshBriefDirection(form: HTMLFormElement): void {
+  const direction = briefServiceDirection(form);
+  form.querySelectorAll<HTMLElement>('[data-brief-direction-field]').forEach((field) => {
+    const active = field.dataset.briefDirectionField === direction;
+    field.hidden = !active;
+    field
+      .querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>('input, select, textarea')
+      .forEach((control) => {
+        control.disabled = !active;
+        if (!active) control.value = '';
+      });
+    if (!active) {
+      const fieldName = field.querySelector<HTMLElement>('[name]')?.getAttribute('name');
+      if (fieldName) setFieldError(form, fieldName, '');
+    }
+  });
+}
+
 function refreshBriefMode(form: HTMLFormElement): void {
   const segment = briefSegment(form);
   const business = form.querySelector<HTMLElement>('[data-brief-business]');
@@ -1892,19 +2013,12 @@ function refreshBriefMode(form: HTMLFormElement): void {
   syncBriefDistrict(form);
 
   const service = form.querySelector<HTMLSelectElement>('[data-brief-service]');
-  if (!service) return;
-
-  Array.from(service.options).forEach((option) => {
-    if (!option.value) return;
-    const segments = (option.dataset.segment ?? 'business private').split(' ');
-    const allowed = segments.includes(segment);
-    option.disabled = !allowed;
-    option.hidden = !allowed;
-  });
-
-  if (service.selectedOptions[0]?.disabled) {
-    service.value = '';
+  if (!service) {
+    refreshBriefDirection(form);
+    return;
   }
+
+  renderBriefServices(form, segment, service);
 
   const selected = service.selectedOptions[0];
   const needsSite = selected?.dataset.needsSite === 'true';
@@ -1912,6 +2026,8 @@ function refreshBriefMode(form: HTMLFormElement): void {
   const siteHint = form.querySelector<HTMLElement>('[data-brief-site-hint]');
   if (siteNote) siteNote.hidden = !needsSite;
   if (siteHint) siteHint.textContent = needsSite ? '— обязательна для этой услуги' : '— если есть';
+
+  refreshBriefDirection(form);
 }
 
 function setBriefStep(form: HTMLFormElement, step: number): void {
@@ -2016,11 +2132,18 @@ function validateBriefStep(form: HTMLFormElement, step: number): boolean {
 
   if (step === 2) {
     if (segment === 'business') {
-      const scale = form.querySelector<HTMLSelectElement>('[name="scale"]');
+      const direction = briefServiceDirection(form);
       const site = form.querySelector<HTMLInputElement>('[name="site"]');
       const service = form.querySelector<HTMLSelectElement>('[data-brief-service]');
-      if (!scale?.value) fail('scale', 'Выберите масштаб — можно «Пока не знаю»');
-      else setFieldError(form, 'scale', '');
+      if (direction === 'it') {
+        const scale = form.querySelector<HTMLSelectElement>('[name="scale"]');
+        if (!scale?.value) fail('scale', 'Выберите масштаб — можно «Пока не знаю»');
+        else setFieldError(form, 'scale', '');
+      } else if (direction === 'design') {
+        const hasBrand = form.querySelector<HTMLSelectElement>('[name="hasBrand"]');
+        if (!hasBrand?.value) fail('hasBrand', 'Выберите вариант — можно «Нет», если фирстиля ещё нет');
+        else setFieldError(form, 'hasBrand', '');
+      }
       if (service?.selectedOptions[0]?.dataset.needsSite === 'true' && !(site?.value.trim())) {
         fail('site', 'Для SEO, рекламы, контента и SMM нужна ссылка на сайт или профиль');
       } else {
@@ -2164,9 +2287,13 @@ async function submitBrief(form: HTMLFormElement): Promise<void> {
   };
 
   const formatValue = form.querySelector<HTMLSelectElement>('[name="format"]')?.value ?? '';
-  for (const key of ['scale', 'site', 'budget', 'format', 'district', 'urgency']) {
+  const privateOnlyKeys = ['format', 'district', 'urgency'];
+  const businessOnlyKeys = ['scale', 'site', 'budget', 'deadline', 'hasBrand', 'references', 'socialLinks'];
+  for (const key of [...businessOnlyKeys, ...privateOnlyKeys]) {
     const field = form.querySelector<HTMLInputElement | HTMLSelectElement>(`[name="${key}"]`);
     if (!field || field.disabled || !field.value) continue;
+    if (segment === 'private' && businessOnlyKeys.includes(key)) continue;
+    if (segment === 'business' && privateOnlyKeys.includes(key)) continue;
     if (key === 'district' && formatValue !== 'Выезд по Екатеринбургу') continue;
     payload[key] = field.value;
   }
@@ -2212,15 +2339,23 @@ function initBriefForm(form: HTMLFormElement, signal: AbortSignal): void {
   }
 
   if (requested && service) {
-    const option = Array.from(service.options).find((item) => item.value === requested);
+    const templates = getBriefServiceTemplates(service);
+    const option = templates.groups
+      .flatMap((group) => group.options)
+      .find((item) => item.value === requested);
     if (option) {
       const segments = (option.dataset.segment ?? '').split(' ');
-      const radio = form.querySelector<HTMLInputElement>(
-        `[name="segment"][value="${segments.includes('business') ? 'business' : 'private'}"]`,
-      );
-      if (radio) radio.checked = true;
+      if (!segments.includes(briefSegment(form))) {
+        const nextSegment = segments.includes('business') ? 'business' : 'private';
+        const radio = form.querySelector<HTMLInputElement>(
+          `[name="segment"][value="${nextSegment}"]`,
+        );
+        if (radio) radio.checked = true;
+      }
       refreshBriefMode(form);
       service.value = requested;
+      refreshBriefMode(form);
+      saveBriefDraft(form);
     }
   }
 

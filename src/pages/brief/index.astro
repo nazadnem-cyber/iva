@@ -113,6 +113,7 @@ const id = (name: string): string => `${uid}-${name}`;
                             <option
                               value={service.slug}
                               data-segment={service.segments.join(' ')}
+                              data-direction={service.direction}
                               data-needs-site={BUSINESS_DETAIL_SLUGS.has(service.slug) ? 'true' : 'false'}
                               data-label={service.title}
                             >
@@ -149,7 +150,7 @@ const id = (name: string): string => `${uid}-${name}`;
 
               <div class="brief-detail" data-brief-business>
                 <div class="form-grid">
-                  <div class="field">
+                  <div class="field" data-brief-direction-field="it">
                     <label for={id('scale')}>Масштаб <span class="req" aria-hidden="true">*</span></label>
                     <div class="select-wrap">
                       <select id={id('scale')} name="scale">
@@ -163,6 +164,44 @@ const id = (name: string): string => `${uid}-${name}`;
                       <Icon name="chevron-down" size={18} class="select-chevron" />
                     </div>
                     <p class="field-error" data-error-for="scale" aria-live="polite"></p>
+                  </div>
+
+                  <div class="field" data-brief-direction-field="design" hidden>
+                    <label for={id('hasBrand')}>Есть логотип/фирстиль? <span class="req" aria-hidden="true">*</span></label>
+                    <div class="select-wrap">
+                      <select id={id('hasBrand')} name="hasBrand" disabled>
+                        <option value="">Выберите вариант</option>
+                        <option value="Да">Да</option>
+                        <option value="Частично">Частично</option>
+                        <option value="Нет">Нет</option>
+                      </select>
+                      <Icon name="chevron-down" size={18} class="select-chevron" />
+                    </div>
+                    <p class="field-error" data-error-for="hasBrand" aria-live="polite"></p>
+                  </div>
+
+                  <div class="field" data-brief-direction-field="design" hidden>
+                    <label for={id('references')}>Референсы (ссылки) <span class="optional">— если есть</span></label>
+                    <input
+                      id={id('references')}
+                      type="text"
+                      name="references"
+                      placeholder="Ссылки на примеры, которые нравятся"
+                      maxlength="400"
+                      disabled
+                    />
+                  </div>
+
+                  <div class="field" data-brief-direction-field="marketing" hidden>
+                    <label for={id('socialLinks')}>Ссылки на соцсети/рекламные кабинеты <span class="optional">— если есть</span></label>
+                    <input
+                      id={id('socialLinks')}
+                      type="text"
+                      name="socialLinks"
+                      placeholder="Например: vk.com/... или кабинет Директа"
+                      maxlength="400"
+                      disabled
+                    />
                   </div>
 
                   <div class="field">
@@ -185,17 +224,33 @@ const id = (name: string): string => `${uid}-${name}`;
                   </div>
                 </div>
 
-                <div class="field">
-                  <label for={id('budget')}>Комфортная вилка бюджета <span class="optional">— необязательно</span></label>
-                  <div class="select-wrap">
-                    <select id={id('budget')} name="budget">
-                      <option value="">Пока не определились</option>
-                      <option value="До 30 000 ₽">До 30 000 ₽</option>
-                      <option value="30 000–70 000 ₽">30 000–70 000 ₽</option>
-                      <option value="70 000–150 000 ₽">70 000–150 000 ₽</option>
-                      <option value="Больше 150 000 ₽">Больше 150 000 ₽</option>
-                    </select>
-                    <Icon name="chevron-down" size={18} class="select-chevron" />
+                <div class="form-grid">
+                  <div class="field">
+                    <label for={id('budget')}>Комфортная вилка бюджета <span class="optional">— необязательно</span></label>
+                    <div class="select-wrap">
+                      <select id={id('budget')} name="budget">
+                        <option value="">Пока не определились</option>
+                        <option value="До 30 000 ₽">До 30 000 ₽</option>
+                        <option value="30 000–70 000 ₽">30 000–70 000 ₽</option>
+                        <option value="70 000–150 000 ₽">70 000–150 000 ₽</option>
+                        <option value="Больше 150 000 ₽">Больше 150 000 ₽</option>
+                      </select>
+                      <Icon name="chevron-down" size={18} class="select-chevron" />
+                    </div>
+                  </div>
+
+                  <div class="field">
+                    <label for={id('deadline')}>Желаемые сроки <span class="optional">— необязательно</span></label>
+                    <div class="select-wrap">
+                      <select id={id('deadline')} name="deadline">
+                        <option value="">Выберите сроки</option>
+                        <option value="Срочно (до недели)">Срочно (до недели)</option>
+                        <option value="2–4 недели">2–4 недели</option>
+                        <option value="1–2 месяца">1–2 месяца</option>
+                        <option value="Гибкие сроки">Гибкие сроки</option>
+                      </select>
+                      <Icon name="chevron-down" size={18} class="select-chevron" />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -300,14 +355,20 @@ const id = (name: string): string => `${uid}-${name}`;
                     <Icon name="phone" size={17} />
                     Телефон
                   </label>
+                  <label class="channel-chip">
+                    <input type="radio" name="channel" value="whatsapp" />
+                    <Icon name="whatsapp" size={17} />
+                    WhatsApp
+                  </label>
                 </div>
               </fieldset>
 
               <div class="consent-row">
                 <input id={id('consent')} type="checkbox" name="consent" />
                 <label for={id('consent')}>
-                  Даю согласие на обработку данных для ответа на заявку в соответствии с
-                  <a href={`${base}privacy/`}>политикой обработки персональных данных</a>.
+                  Даю согласие на обработку моих данных (имя, контакт и детали задачи) для ответа на заявку:
+                  они до 90 дней хранятся в облачном резерве и передаются в Telegram и на почту в
+                  соответствии с <a href={`${base}privacy/`}>политикой обработки персональных данных</a>.
                 </label>
               </div>
               <p class="field-error" data-error-for="consent" aria-live="polite"></p>
@@ -340,7 +401,7 @@ const id = (name: string): string => `${uid}-${name}`;
 
             <p class="brief-save-note">
               <Icon name="lock" size={14} />
-              Черновик хранится только в вашем браузере. На сервере заявка не сохраняется.
+              Черновик хранится только в вашем браузере. Отправленная заявка до 90 дней хранится в защищённом хранилище Cloudflare — чтобы не потеряться при сбое доставки — и уходит в Telegram и на почту.
             </p>
           </div>
 
@@ -542,7 +603,7 @@ const id = (name: string): string => `${uid}-${name}`;
   }
 
   .channel-chips {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
   }
 
   .segment-chip,
@@ -686,7 +747,7 @@ const id = (name: string): string => `${uid}-${name}`;
 
   @media (max-width: 560px) {
     .channel-chips {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .brief-actions {

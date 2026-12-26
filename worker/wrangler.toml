@@ -20,10 +20,19 @@ account_id = "56acd1a72b31b3fbcac3b925a5f7f970"
 # Пока список пуст, кросс-origin запросы отклоняются.
 # MAIL_FROM — отправитель писем, по умолчанию site@ivaviva.ru
 # ZOHO_ACCOUNTS_DOMAIN / ZOHO_MAIL_DOMAIN — необязательно, по умолчанию .com
+#
+# Резерв заявок: KV namespace LEADS (TTL 90 дней).
+# Создайте namespace и вставьте его id:
+#   npx wrangler kv namespace create LEADS
+# Затем раскомментируйте блок ниже.
 
 [vars]
 ALLOWED_ORIGINS = "https://ivaviva.ru,https://www.ivaviva.ru,https://iva-21y.pages.dev,https://nazadnem-cyber.github.io,http://localhost:4321"
 MAIL_FROM = "site@ivaviva.ru"
+
+# [[kv_namespaces]]
+# binding = "LEADS"
+# id = "<id из вывода wrangler kv namespace create LEADS>"
 
 [[send_email]]
 name = "EMAIL"
