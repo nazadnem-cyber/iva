@@ -30,6 +30,7 @@ export interface Service {
   segments: AudienceId[];
   category: string;
   title: string;
+  titleBySegment?: Partial<Record<AudienceId, string>>;
   short: string;
   description: string;
   includes: string[];
@@ -159,7 +160,7 @@ export const services: Service[] = [
     priceFrom: '2 500 ₽',
     priceValue: 2500,
     unit: 'разово',
-    extras: ['Лицензии на программы, если их нужно покупать'],
+    extras: ['Лицензии на программы, если их нужно покупать, оплачиваются отдельно.'],
     geography: LOCAL,
     term: '1–2 дня',
     launch: 'Запуск — 1–2 дня',
@@ -185,7 +186,7 @@ export const services: Service[] = [
     priceFrom: '1 500 ₽',
     priceValue: 1500,
     unit: 'разово',
-    extras: ['Запчасти и расходники'],
+    extras: ['Запчасти и расходники оплачиваются отдельно.'],
     geography: LOCAL,
     term: '1–3 дня',
     launch: 'Диагностика — в день обращения, ремонт — 1–3 дня',
@@ -212,7 +213,7 @@ export const services: Service[] = [
     priceFrom: '60 000 ₽',
     priceValue: 60000,
     unit: 'разово',
-    extras: ['Домены и хостинг'],
+    extras: ['Домены и хостинг оплачиваются отдельно.'],
     geography: REMOTE,
     term: '3–6 недель',
     launch: 'Запуск — 3–6 недель',
@@ -266,7 +267,7 @@ export const services: Service[] = [
     priceFrom: '3 000 ₽',
     priceValue: 3000,
     unit: 'разово',
-    extras: ['Покупка техники и лицензий'],
+    extras: ['Покупка техники и лицензий оплачивается отдельно.'],
     geography: LOCAL,
     term: '2–4 дня',
     launch: 'Подбор — 2–4 дня, дальше зависит от поставки',
@@ -292,7 +293,7 @@ export const services: Service[] = [
     priceFrom: '700 ₽',
     priceValue: 700,
     unit: 'разово',
-    extras: ['Запчасти и комплектующие'],
+    extras: ['Запчасти и комплектующие оплачиваются отдельно.'],
     geography: LOCAL,
     term: '1–3 дня',
     launch: 'Диагностика — в день обращения, ремонт — 1–3 дня',
@@ -319,7 +320,7 @@ export const services: Service[] = [
     priceFrom: '1 000 ₽',
     priceValue: 1000,
     unit: 'разово',
-    extras: ['Запчасти и лицензии, если нужны'],
+    extras: ['Запчасти и лицензии, если они нужны, оплачиваются отдельно.'],
     geography: LOCAL,
     term: 'в день обращения',
     launch: 'Выезд — в течение 2 часов после согласования',
@@ -332,7 +333,11 @@ export const services: Service[] = [
     segment: 'business',
     segments: ['business', 'private'],
     category: 'ИТ и техника',
-    title: 'Настройка Wi-Fi и домашней сети',
+    title: 'Настройка Wi-Fi и сети',
+    titleBySegment: {
+      business: 'Настройка Wi-Fi и локальной сети в офисе/магазине',
+      private: 'Настройка Wi-Fi и домашней сети',
+    },
     short: 'Стабильный интернет в каждой комнате и офисе.',
     description:
       'Разбираемся, почему Wi-Fi обрывается, не добивает до дальней комнаты или тормозит на нескольких устройствах. Подбираем роутер или mesh-систему, настраиваем сеть, гостевой доступ и защиту, подключаем ТВ, принтеры и умные устройства.',
@@ -346,12 +351,12 @@ export const services: Service[] = [
     priceFrom: '1 200 ₽',
     priceValue: 1200,
     unit: 'разово',
-    extras: ['Роутер, mesh-система и кабели, если нужны'],
+    extras: ['Если нужны роутер, mesh-система или кабели, они оплачиваются отдельно.'],
     geography: LOCAL,
     term: '1 день',
     launch: 'Настройка — 1 день',
     visit: true,
-    forWhom: 'Для квартир, домов и небольших офисов',
+    forWhom: 'Для квартир, домов, небольших офисов и магазинов',
   },
   {
     slug: 'data-recovery',
@@ -373,7 +378,7 @@ export const services: Service[] = [
     priceFrom: '1 500 ₽',
     priceValue: 1500,
     unit: 'разово',
-    extras: ['Новый носитель для резервной копии'],
+    extras: ['Новый носитель для резервной копии оплачивается отдельно.'],
     geography: LOCAL,
     term: '1–3 дня',
     launch: 'Диагностика — 1 день, восстановление — 1–3 дня',
@@ -399,7 +404,7 @@ export const services: Service[] = [
     priceFrom: '20 000 ₽',
     priceValue: 20000,
     unit: 'разово',
-    extras: ['Домены и хостинг'],
+    extras: ['Домены и хостинг оплачиваются отдельно.'],
     geography: REMOTE,
     term: '1–2 недели',
     launch: 'Запуск — 1–2 недели',
@@ -427,7 +432,7 @@ export const services: Service[] = [
     priceFrom: '15 000 ₽/мес',
     priceValue: 15000,
     unit: 'мес',
-    extras: ['Рекламный бюджет', 'Сайт, контент и съёмки — по отдельной смете'],
+    extras: ['Рекламный бюджет оплачивается отдельно.', 'Сайт, контент и съёмки оплачиваются по отдельной смете.'],
     geography: REMOTE,
     term: '1–2 недели на запуск',
     launch: 'Запуск — 1–2 недели, первые данные — через месяц',
@@ -456,7 +461,7 @@ export const services: Service[] = [
     priceFrom: '15 000 ₽/мес',
     priceValue: 15000,
     unit: 'мес',
-    extras: ['Платное продвижение и реклама у блогеров', 'Фото- и видеосъёмки, если нужны'],
+    extras: ['Платное продвижение, реклама у блогеров, а также фото- и видеосъёмки (если они нужны) оплачиваются отдельно.'],
     geography: REMOTE,
     term: '1 месяц',
     launch: 'Старт — в течение 3–5 дней после брифа',
@@ -511,7 +516,7 @@ export const services: Service[] = [
     priceFrom: '5 000 ₽/мес',
     priceValue: 5000,
     unit: 'мес',
-    extras: ['Платное продвижение на Авито'],
+    extras: ['Платное продвижение на Авито оплачивается отдельно.'],
     geography: REMOTE,
     term: '1–2 недели',
     launch: 'Старт — 1–2 недели',
@@ -563,7 +568,7 @@ export const services: Service[] = [
     priceFrom: '10 000 ₽',
     priceValue: 10000,
     unit: 'разово',
-    extras: ['Печать и производство'],
+    extras: ['Печать и производство оплачиваются отдельно.'],
     geography: REMOTE,
     term: '1–2 недели',
     launch: 'Макеты — 1–2 недели, печать зависит от типографии',
@@ -589,7 +594,7 @@ export const services: Service[] = [
     priceFrom: '8 000 ₽ + тираж',
     priceValue: 8000,
     unit: 'разово',
-    extras: ['Производство тиража'],
+    extras: ['Производство тиража оплачивается отдельно.'],
     geography: REMOTE,
     term: '2–3 недели',
     launch: 'Запуск — 2–3 недели',
@@ -615,7 +620,7 @@ export const services: Service[] = [
     priceFrom: '3 000 ₽/изделие',
     priceValue: 3000,
     unit: 'изделие',
-    extras: ['Стоимость изделия, если его нужно купить'],
+    extras: ['Стоимость изделия, если его нужно купить, оплачивается отдельно.'],
     geography: LOCAL,
     term: '1–2 недели',
     launch: 'Запуск — 1–2 недели',
@@ -672,6 +677,12 @@ export function servicesForAudience(id: AudienceId): Service[] {
 }
 
 export type AudienceFilter = AudienceId | 'all';
+
+export function serviceTitle(service: Service, audience: AudienceFilter = 'all'): string {
+  if (!service.titleBySegment) return service.title;
+  if (audience === 'private') return service.titleBySegment.private ?? service.title;
+  return service.titleBySegment.business ?? service.title;
+}
 
 export function servicesForForm(audience: AudienceFilter = 'all'): Service[] {
   if (audience === 'all') return services;

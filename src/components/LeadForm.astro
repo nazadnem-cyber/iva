@@ -1,6 +1,6 @@
 ---
 import site from '../data/site.json';
-import { serviceFormGroups, type AudienceFilter } from '../data/services';
+import { serviceFormGroups, serviceTitle, type AudienceFilter } from '../data/services';
 import Icon from './Icon.astro';
 
 interface Props {
@@ -29,6 +29,10 @@ const uid = `lead-${Math.random().toString(36).slice(2, 8)}`;
 const id = (name: string): string => `${uid}-${name}`;
 
 const groups = serviceFormGroups(audience);
+const messagePlaceholder =
+  audience === 'private'
+    ? 'Например: ноутбук не включается — нужен ремонт'
+    : 'Что происходит и какой результат нужен? Например: «Принтер в кафе не печатает чеки, на экране ошибка»';
 ---
 
 <form
@@ -69,6 +73,11 @@ const groups = serviceFormGroups(audience);
           <input type="radio" name="channel" value="phone" />
           <Icon name="phone" size={17} />
           Телефон
+        </label>
+        <label class="channel-chip">
+          <input type="radio" name="channel" value="whatsapp" />
+          <Icon name="whatsapp" size={17} />
+          WhatsApp
         </label>
       </div>
       <p class="field-error" data-error-for="channel" aria-live="polite"></p>
@@ -120,7 +129,7 @@ const groups = serviceFormGroups(audience);
               <optgroup label={group.label}>
                 {group.items.map((service) => (
                   <option value={service.slug} selected={service.slug === selectedService}>
-                    {service.title}
+                    {serviceTitle(service, audience)}
                   </option>
                 ))}
               </optgroup>
@@ -141,7 +150,7 @@ const groups = serviceFormGroups(audience);
         name="message"
         rows="4"
         maxlength="2000"
-        placeholder="Что происходит и какой результат нужен? Например: «Принтер в кафе не печатает чеки, на экране ошибка»"
+        placeholder={messagePlaceholder}
         aria-describedby={id('message-error')}
       ></textarea>
       <p class="field-error" id={id('message-error')} data-error-for="message" aria-live="polite"></p>
@@ -198,7 +207,7 @@ const groups = serviceFormGroups(audience);
     <div class="consent-row">
       <input id={id('consent')} type="checkbox" name="consent" required aria-describedby={id('consent-error')} />
       <label for={id('consent')}>
-        Даю согласие на обработку моих данных для ответа на заявку в соответствии с <a href={`${base}privacy/`}>политикой обработки персональных данных</a>.
+        Даю согласие на обработку моих данных (имя, контакт и детали заявки) для ответа на заявку: они до 90 дней хранятся в облачном резерве и передаются в Telegram и на почту в соответствии с <a href={`${base}privacy/`}>политикой обработки персональных данных</a>.
       </label>
     </div>
     <p class="field-error" id={id('consent-error')} data-error-for="consent" aria-live="polite"></p>
@@ -242,7 +251,7 @@ const groups = serviceFormGroups(audience);
 
     <p class="form-note">
       <Icon name="lock" size={15} />
-      <span>Данные уходят напрямую в Telegram и на почту. Мы не храним их на сервере и не используем cookie.</span>
+      <span>Заявка до 90 дней хранится в защищённом хранилище Cloudflare (на случай сбоя доставки) и уходит в Telegram и на почту. Cookie для формы не нужны.</span>
     </p>
   </div>
 
@@ -396,7 +405,7 @@ const groups = serviceFormGroups(audience);
 
   .channel-chips {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 7px;
   }
 
@@ -823,7 +832,7 @@ const groups = serviceFormGroups(audience);
     }
 
     .channel-chips {
-      grid-template-columns: 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 
     .form-panel-actions--three {

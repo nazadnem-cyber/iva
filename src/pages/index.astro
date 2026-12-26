@@ -134,7 +134,7 @@ const businessServices = servicesForAudience('business');
       />
 
       <div class="catalog-grid">
-        {businessServices.map((service, index) => <ServiceCard service={service} variant="compact" index={index} />)}
+        {businessServices.map((service, index) => <ServiceCard service={service} variant="compact" index={index} audience="business" />)}
       </div>
 
       <div class="catalog-foot" data-reveal>

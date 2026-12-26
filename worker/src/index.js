@@ -2,6 +2,10 @@ const MAX_BODY_BYTES = 20 * 1024;
 const MIN_FORM_AGE_MS = 3 * 1000;
 const MAX_FORM_AGE_MS = 2 * 60 * 60 * 1000;
 
+const KV_TTL_SECONDS = 90 * 24 * 60 * 60;
+const DELIVERY_RETRIES = 3;
+const RETRY_DELAYS_MS = [300, 700, 1200];
+
 const reviewHits = new Map();
 const REVIEW_WINDOW_MS = 10 * 60 * 1000;
 const REVIEW_MAX_PER_WINDOW = 5;
@@ -76,6 +80,39 @@ async function fetchWithTimeout(url, init = {}, ms = 8000) {
   }
 }
 
+function sleep(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
+async function deliverWithRetries(send, label) {
+  let lastError = null;
+  for (let attempt = 0; attempt <= DELIVERY_RETRIES; attempt++) {
+    try {
+      if (await send()) return true;
+    } catch (error) {
+      lastError = error;
+    }
+    if (attempt < DELIVERY_RETRIES) {
+      await sleep(RETRY_DELAYS_MS[attempt] ?? 1000);
+    }
+  }
+  if (lastError) {
+    console.error(`${label} failed:`, lastError?.code || lastError?.message || String(lastError));
+  }
+  return false;
+}
+
+async function saveLeadRecord(env, id, record) {
+  if (!env.LEADS || typeof env.LEADS.put !== 'function') return false;
+  try {
+    await env.LEADS.put(id, JSON.stringify(record), { expirationTtl: KV_TTL_SECONDS });
+    return true;
+  } catch (error) {
+    console.error('LEADS KV put failed:', error?.message || String(error));
+    return false;
+  }
+}
+
 function isValidContact(value) {
   const raw = value.trim();
   if (!raw || raw.length > 120) return false;
@@ -85,6 +122,41 @@ function isValidContact(value) {
   const digits = raw.replace(/\D/g, '');
   return /^[+]?[\d\s().-]{10,25}$/.test(raw) && digits.length >= 10 && digits.length <= 15;
 }
+
+function isValidEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(value.trim());
+}
+
+function isValidTelegram(value) {
+  const raw = value.trim();
+  return (
+    /^@[a-zA-Z0-9_]{3,32}$/.test(raw) ||
+    /^(?:https?:\/\/)?(?:www\.)?t\.me\/[a-zA-Z0-9_]{3,32}\/?$/i.test(raw)
+  );
+}
+
+function isValidPhone(value) {
+  const raw = value.trim();
+  if (!/^\+?[\d\s().-]+$/.test(raw)) return false;
+  const digits = raw.replace(/\D/g, '');
+  return digits.length === 11 && (digits.startsWith('7') || digits.startsWith('8'));
+}
+
+function isValidContactForChannel(channel, value) {
+  const raw = value.trim();
+  if (!raw || raw.length > 120) return false;
+  if (channel === 'email') return isValidEmail(raw);
+  if (channel === 'telegram') return isValidTelegram(raw);
+  if (channel === 'phone' || channel === 'whatsapp') return isValidPhone(raw);
+  return isValidContact(raw);
+}
+
+const CHANNEL_LABELS = {
+  email: 'Email',
+  telegram: 'Telegram',
+  phone: 'Телефон',
+  whatsapp: 'WhatsApp',
+};
 
 async function verifyTurnstile(env, token, ip) {
   if (!env.TURNSTILE_SECRET) return true;
@@ -127,10 +199,14 @@ function leadLines(lead, meta = {}) {
   if (lead.scale) details.push(`Масштаб: ${lead.scale}`);
   if (lead.site) details.push(`Сайт: ${lead.site}`);
   if (lead.budget) details.push(`Бюджет: ${lead.budget}`);
+  if (lead.deadline) details.push(`Желаемые сроки: ${lead.deadline}`);
+  if (lead.hasBrand) details.push(`Логотип/фирстиль: ${lead.hasBrand}`);
+  if (lead.references) details.push(`Референсы: ${lead.references}`);
+  if (lead.socialLinks) details.push(`Соцсети и кабинеты: ${lead.socialLinks}`);
   if (lead.format) details.push(`Формат: ${lead.format}`);
   if (lead.district) details.push(`Район: ${lead.district}`);
   if (lead.urgency) details.push(`Срочность: ${lead.urgency}`);
-  if (lead.channel) details.push(`Канал ответа: ${lead.channel}`);
+  if (lead.channel) details.push(`Канал ответа: ${CHANNEL_LABELS[lead.channel] || lead.channel}`);
 
   return [
     meta.kind === 'brief' ? 'Новая заявка с брифа IVA' : 'Новая заявка с сайта IVA',
@@ -150,31 +226,25 @@ async function sendTelegram(env, lead, meta = {}) {
 
   const lines = leadLines(lead, meta);
 
-  for (let attempt = 0; attempt < 2; attempt++) {
-    try {
-      const response = await fetchWithTimeout(
-        `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            chat_id: env.TELEGRAM_CHAT_ID,
-            text: lines.join('\n').slice(0, 4000),
-            disable_web_page_preview: true,
-          }),
-        },
-        8000,
-      );
+  return deliverWithRetries(async () => {
+    const response = await fetchWithTimeout(
+      `https://api.telegram.org/bot${env.TELEGRAM_BOT_TOKEN}/sendMessage`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          chat_id: env.TELEGRAM_CHAT_ID,
+          text: lines.join('\n').slice(0, 4000),
+          disable_web_page_preview: true,
+        }),
+      },
+      8000,
+    );
 
-      if (response.ok) {
-        const data = await response.json();
-        if (data.ok === true) return true;
-      }
-    } catch {
-    }
-  }
-
-  return false;
+    if (!response.ok) return false;
+    const data = await response.json().catch(() => null);
+    return Boolean(data && data.ok === true);
+  }, 'Telegram');
 }
 
 async function getZohoAccessToken(env) {
@@ -206,7 +276,7 @@ async function sendEmail(env, lead, meta = {}) {
         : `Заявка с сайта IVA — ${lead.name}`;
 
   if (env.EMAIL && typeof env.EMAIL.send === 'function') {
-    try {
+    const viaCloudflare = await deliverWithRetries(async () => {
       await env.EMAIL.send({
         to: env.MAIL_TO,
         from: env.MAIL_FROM || 'site@ivaviva.ru',
@@ -214,9 +284,8 @@ async function sendEmail(env, lead, meta = {}) {
         text: content,
       });
       return true;
-    } catch (error) {
-      console.error('Cloudflare email failed:', error?.code || error?.message || String(error));
-    }
+    }, 'Cloudflare email');
+    if (viaCloudflare) return true;
   }
 
   if (
@@ -229,12 +298,12 @@ async function sendEmail(env, lead, meta = {}) {
     return false;
   }
 
-  try {
-    const token = await getZohoAccessToken(env);
-    if (!token) return false;
+  const token = await getZohoAccessToken(env).catch(() => null);
+  if (!token) return false;
 
-    const mailDomain = env.ZOHO_MAIL_DOMAIN || 'mail.zoho.com';
+  const mailDomain = env.ZOHO_MAIL_DOMAIN || 'mail.zoho.com';
 
+  return deliverWithRetries(async () => {
     const response = await fetchWithTimeout(
       `https://${mailDomain}/api/accounts/${encodeURIComponent(env.ZOHO_ACCOUNT_ID)}/messages`,
       {
@@ -256,9 +325,7 @@ async function sendEmail(env, lead, meta = {}) {
     if (!response.ok) return false;
     const data = await response.json().catch(() => null);
     return Boolean(data && (data.status?.code === 200 || data.data));
-  } catch {
-    return false;
-  }
+  }, 'Zoho email');
 }
 
 function formResponse(ok) {
@@ -277,29 +344,49 @@ export default {
 
     if (request.method === 'GET' && url.pathname === '/send') {
       const params = url.searchParams;
+      const ts = Number(params.get('ts'));
+      const channel = clean(params.get('channel'), 40);
       const lead = {
         name: clean(params.get('name'), 80),
         contact: clean(params.get('contact'), 120),
         service: clean(params.get('service'), 120),
         message: clean(params.get('message'), 2000),
         page: clean(params.get('page'), 300),
-        ts: Number(params.get('ts')),
-        channel: clean(params.get('channel'), 40),
+        ts,
+        channel,
       };
       const valid =
         lead.name.length >= 2 &&
-        isValidContact(lead.contact) &&
-        Number.isFinite(lead.ts) &&
-        Date.now() - lead.ts <= MAX_FORM_AGE_MS &&
+        isValidContactForChannel(channel, lead.contact) &&
+        Number.isFinite(ts) &&
+        Date.now() - ts <= MAX_FORM_AGE_MS &&
         clean(params.get('company'), 200) === '' &&
         params.get('consent') === 'true';
       let delivered = { telegram: false, email: false };
       if (valid) {
+        const id = `lead-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+        const createdAt = new Date().toISOString();
+        const record = {
+          ...lead,
+          id,
+          kind: 'lead',
+          status: 'pending',
+          stored: false,
+          delivered,
+          createdAt,
+          updatedAt: createdAt,
+        };
+        record.stored = await saveLeadRecord(env, id, record);
         const [telegram, email] = await Promise.all([
-          sendTelegram(env, lead).catch(() => false),
-          sendEmail(env, lead).catch(() => false),
+          sendTelegram(env, lead, { id, kind: 'lead' }).catch(() => false),
+          sendEmail(env, lead, { id, kind: 'lead' }).catch(() => false),
         ]);
         delivered = { telegram, email };
+        const ok = telegram || email;
+        record.delivered = delivered;
+        record.status = ok ? 'sent' : 'failed';
+        record.updatedAt = new Date().toISOString();
+        if (record.stored) await saveLeadRecord(env, id, record);
       }
       const ok = delivered.telegram || delivered.email;
       if (params.get('format') === 'json') {
@@ -368,6 +455,7 @@ export default {
     const page = clean(payload.page, 300);
     const ts = Number(payload.ts);
     const rating = Number(payload.rating);
+    const channel = clean(payload.channel, 40);
 
     if (isReview) {
       if (name.length < 2) return respond({ ok: false }, 400);
@@ -377,7 +465,7 @@ export default {
       if (contact && !isValidContact(contact)) return respond({ ok: false }, 400);
     } else {
       if (name.length < 2) return respond({ ok: false }, 400);
-      if (!isValidContact(contact)) return respond({ ok: false }, 400);
+      if (!isValidContactForChannel(channel, contact)) return respond({ ok: false }, 400);
       if (payload.consent !== true) return respond({ ok: false }, 400);
     }
     if (!Number.isFinite(ts)) return respond({ ok: false }, 400);
@@ -402,20 +490,46 @@ export default {
       scale: clean(payload.scale, 120),
       site: clean(payload.site, 200),
       budget: clean(payload.budget, 120),
+      deadline: clean(payload.deadline, 120),
+      hasBrand: clean(payload.hasBrand, 60),
+      references: clean(payload.references, 400),
+      socialLinks: clean(payload.socialLinks, 400),
       format: clean(payload.format, 120),
       district: clean(payload.district, 120),
       urgency: clean(payload.urgency, 120),
-      channel: clean(payload.channel, 40),
+      channel,
     };
-    const meta = { kind };
-    const email = sendEmail(env, lead, meta).catch(() => false);
-    const telegramOk = await sendTelegram(env, lead, meta).catch(() => false);
+    const id = clean(payload.id, 80) || `lead-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const meta = { id, kind };
+    const createdAt = new Date().toISOString();
+    const record = {
+      ...lead,
+      id,
+      kind,
+      status: 'pending',
+      stored: false,
+      delivered: { telegram: false, email: false },
+      createdAt,
+      updatedAt: createdAt,
+    };
+    record.stored = await saveLeadRecord(env, id, record);
 
-    const emailOk = await Promise.race([
-      email,
-      new Promise((resolve) => setTimeout(() => resolve(false), 6000)),
+    // Почта и Telegram идут параллельно; ждём завершения обеих доставок,
+    // чтобы успеть записать финальный статус в KV до ответа клиенту.
+    const [telegramOk, emailOk] = await Promise.all([
+      sendTelegram(env, lead, meta).catch(() => false),
+      sendEmail(env, lead, meta).catch(() => false),
     ]);
+
     const ok = telegramOk || emailOk;
-    return respond({ ok, delivered: { telegram: telegramOk, email: emailOk } }, ok ? 200 : 502);
+    record.delivered = { telegram: telegramOk, email: emailOk };
+    record.status = ok ? 'sent' : 'failed';
+    record.updatedAt = new Date().toISOString();
+    if (record.stored) await saveLeadRecord(env, id, record);
+
+    return respond(
+      { ok, id, stored: record.stored, delivered: { telegram: telegramOk, email: emailOk } },
+      ok ? 200 : 502,
+    );
   },
 };
