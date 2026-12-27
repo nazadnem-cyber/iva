@@ -81,8 +81,8 @@ scripts/             # генерация og.png и robots.txt
 Поведение:
 
 - Если `PUBLIC_LEAD_ENDPOINT` **не задан**, форма сразу показывает режим «Напишите нам напрямую» с Telegram и WhatsApp. Ошибок нет.
-- Если задан — отправляет JSON на воркер. Успех: «Заявка ушла! Ответим в течение 15 минут». Ошибка сети или воркера: сообщение с кнопками мессенджеров.
-- Форма пробует адреса по очереди: свой `/api/lead` на домене сайта (Pages Function), затем воркер, затем значения `PUBLIC_LEAD_ENDPOINT`/`PUBLIC_LEAD_ENDPOINT_FALLBACK`. У каждого запроса свой таймаут, поэтому «зависший» адрес больше не блокирует запасной.
+- Если задан — отправляет заявку. Успех: панель «Заявка отправлена». Ошибка сети или сервера: сообщение с кнопками мессенджеров.
+- Форма пробует каналы по очереди: свой `/api/lead` на домене сайта (Pages Function, если задан `PUBLIC_LEAD_ENDPOINT_FALLBACK`), затем dispatch в GitHub Actions (`lead-to-telegram.yml` — основной путь для статического GitHub Pages, работает там, где режутся Cloudflare-домены), затем прямой POST в воркер `PUBLIC_LEAD_ENDPOINT` (`text/plain` без CORS preflight). У каждого шага свой таймаут, поэтому «зависший» канал не блокирует запасной.
 - Если запрос ушёл, а ответ не вернулся (обрыв связи), форма не пишет «Не получилось отправить»: показывается панель «Связь прервалась» с готовым текстом для Telegram. Любой ответ 2xx считается доставкой.
 - Turnstile подключается только если задан `PUBLIC_TURNSTILE_SITEKEY` **и** `TURNSTILE_SECRET` на воркере.
 
@@ -90,8 +90,8 @@ scripts/             # генерация og.png и robots.txt
 
 | Переменная | Обязательно | Значение |
 | --- | --- | --- |
-| `PUBLIC_LEAD_ENDPOINT` | да, для работы формы | URL воркера заявок, например `https://iva-lead.<account>.workers.dev` |
-| `PUBLIC_LEAD_ENDPOINT_FALLBACK` | нет | Необязательный запасной адрес. По умолчанию форма сама пробует `/api/lead` на своём домене, поэтому старый `https://iva-21y.pages.dev/api/lead` указывать не нужно |
+| `PUBLIC_LEAD_ENDPOINT` | да, для работы формы | URL воркера заявок: `https://api.ivaviva.ru` (кастомный домен воркера `iva-lead`; `workers.dev` в российских сетях часто недоступен) |
+| `PUBLIC_LEAD_ENDPOINT_FALLBACK` | нет | Необязательный запасной адрес. Для GitHub Pages оставьте пустым: там нет `/api/lead` и запрос даёт лишний 405. Для Cloudflare Pages укажите `/api/lead` |
 | `PUBLIC_TURNSTILE_SITEKEY` | нет | Site key Turnstile |
 | `TELEGRAM_BOT_TOKEN` | да, для `functions/api/lead.js` | Секрет BotFather — задаётся **только** в панели Cloudflare как Secret, не в репозитории |
 | `TELEGRAM_CHAT_ID` | да, для `functions/api/lead.js` | ID чата, куда приходят заявки |
@@ -267,7 +267,7 @@ GitHub Pages как custom domain.
 - DNS в Cloudflare: `A @` → `185.199.108.153`, `185.199.109.153`, `185.199.110.153`,
   `185.199.111.153`; `CNAME www` → `nazadnem-cyber.github.io`. Обе записи **DNS only**
   (серое облако): прокси Cloudflare для этого домена обрывает соединение в российских сетях.
-- Заявки: форма сначала пробует `/api/lead` на своём домене и воркер `https://iva-lead.nazadnem.workers.dev` (Telegram + почта). Если они недоступны, как в российских сетях, отправляется dispatch в `lead-to-telegram.yml`: workflow сам вызывает воркер и ретраит Telegram напрямую, а при нулевой доставке падает с ошибкой. Резервная навигация — на `https://iva-lead.nazadnem.workers.dev/send` с редиректом обратно на `https://ivaviva.ru/`.
+- Заявки: основной путь из браузера — dispatch в `lead-to-telegram.yml` (api.github.com доступен в российских сетях). Workflow сам вызывает воркер `https://api.ivaviva.ru` (Telegram + почта + KV), ретраит Telegram напрямую, а при нулевой доставке падает с ошибкой. Если dispatch недоступен, форма пробует прямой POST в воркер `https://api.ivaviva.ru`. Кастомный домен воркера и `workers.dev` остаются резервными; резервная навигация — на `https://api.ivaviva.ru/send` (или `workers.dev/send`) с редиректом обратно на `https://ivaviva.ru/`.
 - `https://nazadnem-cyber.github.io/iva/` — технический адрес проекта; при включённом custom domain
   GitHub перенаправляет его на `https://ivaviva.ru/`.
 - Cloudflare Pages (`iva`) продолжает собирать тот же `main`, но домен на него больше не указывает.

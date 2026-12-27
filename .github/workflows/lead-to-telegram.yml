@@ -21,7 +21,7 @@ jobs:
           PAYLOAD: ${{ inputs.payload }}
           TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TG_CHAT: ${{ secrets.TELEGRAM_CHAT_ID }}
-          WORKER_URL: https://iva-lead.nazadnem.workers.dev
+          WORKER_URL: https://api.ivaviva.ru
         run: |
           node --input-type=module -e '
           let lead;

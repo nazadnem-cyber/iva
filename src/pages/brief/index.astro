@@ -16,7 +16,7 @@ const crumbs = [
 
 const jsonLd = [breadcrumbSchema(baseUrl, crumbs)];
 const groups = serviceFormGroups('all');
-const endpoint = (import.meta.env.PUBLIC_LEAD_ENDPOINT ?? 'https://iva-lead.nazadnem.workers.dev').trim();
+const endpoint = (import.meta.env.PUBLIC_LEAD_ENDPOINT ?? 'https://api.ivaviva.ru').trim();
 const endpointFallback = (import.meta.env.PUBLIC_LEAD_ENDPOINT_FALLBACK ?? `${base}api/lead`).trim();
 const turnstileSitekey = (import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? '').trim();
 const uid = `brief-${Math.random().toString(36).slice(2, 8)}`;

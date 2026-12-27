@@ -2,6 +2,11 @@ name = "iva-lead"
 main = "src/index.js"
 compatibility_date = "2026-11-01"
 account_id = "56acd1a72b31b3fbcac3b925a5f7f970"
+workers_dev = true
+
+routes = [
+  { pattern = "api.ivaviva.ru", custom_domain = true }
+]
 
 # Секреты (wrangler secret put):
 # TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID

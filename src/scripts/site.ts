@@ -882,6 +882,21 @@ function showFormPanel(
   activePanel?.focus({ preventScroll: true });
 }
 
+function syncLeadDistrict(form: HTMLFormElement): void {
+  const field = form.querySelector<HTMLElement>('[data-lead-district]');
+  const format = form.querySelector<HTMLSelectElement>('[name="format"]');
+  const input = form.querySelector<HTMLInputElement>('[name="district"]');
+  if (!field || !format || !input) return;
+
+  const needsDistrict = format.value === 'Выезд по Екатеринбургу';
+  field.hidden = !needsDistrict;
+  input.disabled = !needsDistrict;
+  if (!needsDistrict) {
+    input.value = '';
+    setFieldError(form, 'district', '');
+  }
+}
+
 function resetForm(form: HTMLFormElement): void {
   const body = form.querySelector<HTMLElement>('[data-form-body]');
   const success = form.querySelector<HTMLElement>('[data-form-success]');
@@ -905,6 +920,7 @@ function resetForm(form: HTMLFormElement): void {
 
   setFormState(form, 'idle');
   applyChannel(form);
+  syncLeadDistrict(form);
   form.querySelector<HTMLElement>('[name="name"]')?.focus();
 
   const widgetId = form.dataset.turnstileWidget;
@@ -1091,6 +1107,7 @@ function initForms(signal: AbortSignal): void {
     initServiceSelect(form, signal);
     applyRequestedService(form, requested);
     applyChannel(form);
+    syncLeadDistrict(form);
 
     if (!form.dataset.endpoint?.trim() && !form.dataset.endpointFallback?.trim()) {
       showFormPanel(form, 'direct', { scroll: false });
@@ -1133,11 +1150,16 @@ function initForms(signal: AbortSignal): void {
     'change',
     (event) => {
       const field = event.target;
-      if (!(field instanceof HTMLInputElement)) return;
+      if (!(field instanceof HTMLInputElement) && !(field instanceof HTMLSelectElement)) return;
       const form = field.closest<HTMLFormElement>('[data-lead-form], [data-brief-form], [data-review-form]');
       if (!form) return;
       if (field.name === 'rating') {
         setFieldError(form, 'rating', '');
+        return;
+      }
+      if (field.name === 'format') {
+        syncLeadDistrict(form);
+        setFieldError(form, 'format', '');
         return;
       }
       if (field.name !== 'channel') return;
@@ -1281,7 +1303,6 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-const WORKER_ENDPOINT = 'https://iva-lead.nazadnem.workers.dev';
 const GITHUB_DISPATCH_URL =
   'https://api.github.com/repos/nazadnem-cyber/iva/actions/workflows/lead-to-telegram.yml/dispatches';
 const GITHUB_TOKEN = import.meta.env.PUBLIC_GITHUB_TOKEN ?? '';
@@ -1490,12 +1511,12 @@ async function postLeadJson(
   const controller = new AbortController();
   const timer = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
+    // text/plain — простой CORS-запрос без preflight: не зависит от OPTIONS и работает
+    // в сетях, где режутся лишние запросы к Cloudflare. Воркер и Pages Function
+    // одинаково принимают JSON и в text/plain.
     const response = await fetch(url, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Idempotency-Key': String(payload.id ?? ''),
-      },
+      headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
       body: JSON.stringify(payload),
       signal: controller.signal,
     });
@@ -1513,8 +1534,10 @@ async function postLeadJson(
   }
 }
 
-async function dispatchToGithub(payload: Record<string, unknown>): Promise<boolean> {
+async function dispatchToGithub(payload: Record<string, unknown>, timeoutMs = 9_000): Promise<boolean> {
   if (!GITHUB_TOKEN) return false;
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(GITHUB_DISPATCH_URL, {
       method: 'POST',
@@ -1524,10 +1547,14 @@ async function dispatchToGithub(payload: Record<string, unknown>): Promise<boole
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ ref: 'main', inputs: { payload: JSON.stringify(payload) } }),
+      signal: controller.signal,
     });
+    await response.text().catch(() => '');
     return response.ok || response.status === 204;
   } catch {
     return false;
+  } finally {
+    window.clearTimeout(timer);
   }
 }
 
@@ -1535,20 +1562,25 @@ async function deliverLead(
   form: HTMLFormElement,
   payload: Record<string, unknown>,
 ): Promise<DeliveryResult> {
+  // 1. Свой /api/lead, если сайт развёрнут там, где есть Function (Cloudflare Pages).
+  //    На GitHub Pages его нет, поэтому в CI-сборке fallback отключён и лишнего 405 нет.
   const sameOrigin = (form.dataset.endpointFallback ?? '').trim();
   if (sameOrigin) {
-    const result = await postLeadJson(new URL(sameOrigin, window.location.origin).href, payload, 9_000);
+    const result = await postLeadJson(new URL(sameOrigin, window.location.origin).href, payload, 4_000);
     if (result.ok) return result;
   }
 
-  const worker = (form.dataset.endpoint ?? '').trim();
-  if (worker) {
-    const result = await postLeadJson(worker, payload, 8_000);
-    if (result.ok) return result;
-  }
-
+  // 2. Основной путь для браузера: GitHub Actions доставляет заявку в Telegram, почту и KV.
+  //    api.github.com доступен там, где workers.dev и кастомный домен Cloudflare режутся.
   if (await dispatchToGithub(payload)) {
     return { ok: true, delivered: { actions: true } };
+  }
+
+  // 3. Прямой запрос к воркеру — если dispatch недоступен.
+  const worker = (form.dataset.endpoint ?? '').trim();
+  if (worker) {
+    const result = await postLeadJson(worker, payload, 6_000);
+    if (result.ok) return result;
   }
 
   return { ok: false };
@@ -1628,8 +1660,11 @@ async function submitForm(form: HTMLFormElement): Promise<void> {
   const format = form.querySelector<HTMLSelectElement>('[name="format"]');
   const district = form.querySelector<HTMLInputElement>('[name="district"]');
   const urgency = form.querySelector<HTMLSelectElement>('[name="urgency"]');
-  if (format?.value) payload.format = format.value;
-  if (district?.value) payload.district = district.value;
+  const formatValue = format?.value ?? '';
+  if (formatValue) payload.format = formatValue;
+  if (formatValue === 'Выезд по Екатеринбургу' && district?.value.trim()) {
+    payload.district = district.value.trim();
+  }
   if (urgency?.value) payload.urgency = urgency.value;
 
   const leadText = buildLeadText(payload);

@@ -26,8 +26,10 @@
   временно снять защиту и вернуть её обратно после push.
 - `npm run prebuild` пересобирает `public/robots.txt` и `public/og.png` под текущие
   `SITE_URL`/`SITE_BASE`, поэтому коммитить их вручную не нужно — они всегда пересоздаются.
-- Форма заявки: основной путь — GitHub Actions (`lead-to-telegram.yml`), резервный —
-  переход на `https://iva-lead.nazadnem.workers.dev/send`, который возвращает на
-  `https://ivaviva.ru/`. Воркер лежит в `worker/`, деплой: `cd worker && npx wrangler deploy`.
+- Форма заявки: основной путь из браузера — dispatch в GitHub Actions (`lead-to-telegram.yml`),
+  который вызывает воркер `https://api.ivaviva.ru` (Telegram + почта + KV); резервный — прямой
+  POST в воркер, затем переход на `https://api.ivaviva.ru/send`. Воркер лежит в `worker/`,
+  деплой: `cd worker && npx wrangler deploy` (кастомный домен `api.ivaviva.ru` и `workers_dev`
+  заданы в `worker/wrangler.toml`).
 - Проверка сборки под домен:
   `SITE_URL=https://ivaviva.ru SITE_BASE=/ npm run build`.
