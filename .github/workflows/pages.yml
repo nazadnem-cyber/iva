@@ -28,7 +28,8 @@ jobs:
         env:
           SITE_URL: https://ivaviva.ru
           SITE_BASE: /
-          PUBLIC_LEAD_ENDPOINT: https://iva-lead.nazadnem.workers.dev
+          PUBLIC_LEAD_ENDPOINT: https://api.ivaviva.ru
+          PUBLIC_LEAD_ENDPOINT_FALLBACK: ""
           PUBLIC_GITHUB_TOKEN: ${{ secrets.PUBLIC_GITHUB_TOKEN }}
           PUBLIC_YANDEX_METRICA_ID: ${{ vars.PUBLIC_YANDEX_METRICA_ID }}
           PUBLIC_YANDEX_VERIFICATION: ${{ vars.PUBLIC_YANDEX_VERIFICATION }}

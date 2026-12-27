@@ -22,7 +22,7 @@ const {
 } = Astro.props;
 
 const base = import.meta.env.BASE_URL;
-const endpoint = (import.meta.env.PUBLIC_LEAD_ENDPOINT ?? 'https://iva-lead.nazadnem.workers.dev').trim();
+const endpoint = (import.meta.env.PUBLIC_LEAD_ENDPOINT ?? 'https://api.ivaviva.ru').trim();
 const endpointFallback = (import.meta.env.PUBLIC_LEAD_ENDPOINT_FALLBACK ?? `${base}api/lead`).trim();
 const turnstileSitekey = (import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? '').trim();
 const uid = `lead-${Math.random().toString(36).slice(2, 8)}`;
@@ -173,7 +173,7 @@ const messagePlaceholder =
                 <Icon name="chevron-down" size={18} class="select-chevron" />
               </div>
             </div>
-            <div class="field">
+            <div class="field" data-lead-district hidden>
               <label for={id('district')}>Район <span class="optional">— необязательно</span></label>
               <input
                 id={id('district')}
@@ -181,6 +181,7 @@ const messagePlaceholder =
                 name="district"
                 placeholder="Например: Академический"
                 maxlength="120"
+                disabled
               />
             </div>
             <div class="field">
