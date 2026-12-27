@@ -37,7 +37,7 @@ export default defineConfig({
         const path = new URL(item.url).pathname;
         const isHome = path === '/' || path === '';
         const isServices = path.includes('/services');
-        const isNews = path.includes('/news');
+        const isNews = path.includes('/blog');
         const isCases = path.includes('/cases');
         const changefreq = /** @type {any} */ (isHome || isNews ? 'weekly' : 'monthly');
 

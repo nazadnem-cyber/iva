@@ -3,7 +3,7 @@
 Сайт для ИП: ИТ-услуги, маркетинг и дизайн для малого бизнеса. Astro 7, статическая сборка, светлый «дорогой» дизайн, форма заявки без базы данных.
 
 - **Сайт:** собирается в `dist/`, деплоится на Cloudflare Pages.
-- **Контент:** Markdown в `src/content/news/`, редактируется через Decap CMS (`/admin/`).
+- **Контент:** Markdown в `src/content/blog/`, редактируется через Decap CMS (`/admin/`).
 - **Заявки:** Cloudflare Pages Function / Worker → резерв в Cloudflare KV (`LEADS`, 90 дней) → Telegram + почта (Cloudflare Email Service / Zoho Mail).
 - **Контакты и реквизиты:** один файл `src/data/site.json`.
 
@@ -43,14 +43,14 @@ npm run preview
 ```
 src/
   components/        # Header, Footer, формы, карточки, FAQ, виджет
-  content/news/      # 5 статей, Markdown
+  content/blog/      # 5 статей, Markdown
   data/
     site.json        # бренд, контакты, реквизиты — единственный источник
     services.ts      # 3 направления и 20 услуг
     faq.ts           # вопросы для FAQ и JSON-LD
   layouts/BaseLayout.astro
   lib/               # schema.org, форматирование дат
-  pages/             # /, /services/, /about/, /news/, /contacts/, /privacy/, 404
+  pages/             # /, /services/, /about/, /blog/, /contacts/, /privacy/, 404
   scripts/site.ts    # меню, аккордеоны, reveal, форма, Turnstile
   styles/global.css  # дизайн-токены и общие стили
 public/
@@ -278,7 +278,7 @@ GitHub Pages как custom domain.
 SITE_URL=https://ivaviva.ru SITE_BASE=/ npm run build
 ```
 
-После деплоя проверяйте: `/`, `/services/`, `/news/`, `/rss.xml`, `/sitemap-index.xml`,
+После деплоя проверяйте: `/`, `/services/`, `/blog/`, `/rss.xml`, `/sitemap-index.xml`,
 `/robots.txt`, `/404.html`, `/admin/`.
 
 
@@ -306,7 +306,7 @@ npm run build
 
 Затем проверьте:
 
-- Главная, `/services/`, `/about/`, `/news/`, статья, `/contacts/`, `/privacy/`, 404.
+- Главная, `/services/`, `/about/`, `/blog/`, статья, `/contacts/`, `/privacy/`, 404.
 - Форму: успешная отправка, ошибка сети, honeypot, обязательное согласие, повторная отправка.
 - Режим без `PUBLIC_LEAD_ENDPOINT`: сразу видны мессенджеры, ошибок нет.
 - Мобильное меню и переходы через `ClientRouter` — меню, аккордеоны и форма работают после навигации.

@@ -1,0 +1,197 @@
+---
+import type { ArticleCta, ArticleCtaAction } from '../data/relatedContent';
+import site from '../data/site.json';
+import Icon from './Icon.astro';
+
+interface Props {
+  cta: ArticleCta;
+}
+
+const { cta } = Astro.props;
+const base = import.meta.env.BASE_URL;
+
+function resolveHref(action: ArticleCtaAction): string {
+  if (action.phone) return `tel:${site.phoneHref}`;
+  if (action.telegram) return site.telegramUrl;
+  if (action.tone === 'wa' && action.whatsappText) {
+    return `${site.whatsappUrl}?text=${encodeURIComponent(action.whatsappText)}`;
+  }
+  const href = action.href ?? '#';
+  if (href.startsWith('/')) return `${base}${href.slice(1)}`;
+  return href;
+}
+
+const actionClass = (action: ArticleCtaAction): string => {
+  const tone = action.tone ?? 'secondary';
+  if (tone === 'primary') return 'btn btn--primary btn--sm';
+  if (tone === 'tg') return 'btn btn--tg btn--sm';
+  if (tone === 'wa') return 'btn btn--wa btn--sm';
+  return 'btn btn--secondary btn--sm';
+};
+
+const actions = cta.actions.map((action) => ({
+  ...action,
+  href: resolveHref(action),
+  className: actionClass(action),
+  external: !action.href || action.href.startsWith('http'),
+}));
+---
+
+<section class="article-cta" aria-label="Полезное действие">
+  <div class="article-cta-copy">
+    <p class="article-cta-eyebrow">{cta.eyebrow}</p>
+    <h2>{cta.title}</h2>
+    <p class="article-cta-text">{cta.text}</p>
+
+    {
+      cta.checklist && (
+        <details class="article-cta-checklist">
+          <summary>
+            <Icon name="file-text" size={18} />
+            <span>{cta.checklist.title}</span>
+            <Icon name="arrow-right" size={17} />
+          </summary>
+          <ol>
+            {cta.checklist.items.map((item) => (
+              <li>{item}</li>
+            ))}
+          </ol>
+        </details>
+      )
+    }
+  </div>
+
+  <div class="article-cta-actions">
+    {
+      actions.map((action) => (
+        <a
+          class={action.className}
+          href={action.href}
+          {...(action.external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+        >
+          {action.icon && action.icon !== 'arrow-right' && <Icon name={action.icon} size={18} />}
+          {action.label}
+          {action.icon === 'arrow-right' && <Icon name="arrow-right" size={17} />}
+        </a>
+      ))
+    }
+  </div>
+</section>
+
+<style>
+  .article-cta {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 18px 26px;
+    align-items: center;
+    margin-top: clamp(26px, 3.6vw, 38px);
+    padding: clamp(20px, 3vw, 28px);
+    border: 1px solid color-mix(in srgb, var(--design) 22%, var(--line));
+    border-radius: var(--radius-lg);
+    background:
+      radial-gradient(360px 220px at 100% 0%, var(--design-soft), transparent 72%),
+      var(--surface);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .article-cta-eyebrow {
+    color: var(--design);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.11em;
+    text-transform: uppercase;
+  }
+
+  .article-cta h2 {
+    margin: 6px 0 8px;
+    font-size: clamp(1.2rem, 2vw, 1.5rem);
+    line-height: 1.25;
+  }
+
+  .article-cta-text {
+    max-width: 62ch;
+    color: var(--ink-soft);
+    font-size: 0.92rem;
+    line-height: 1.6;
+  }
+
+  .article-cta-checklist {
+    margin-top: 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: rgba(255, 255, 255, 0.72);
+  }
+
+  .article-cta-checklist summary {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 48px;
+    padding: 8px 14px;
+    color: var(--ink);
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.35;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .article-cta-checklist summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .article-cta-checklist summary :global(svg:first-child) {
+    flex: 0 0 auto;
+    color: var(--design);
+  }
+
+  .article-cta-checklist summary :global(svg:last-child) {
+    flex: 0 0 auto;
+    margin-left: auto;
+    color: var(--ink-soft);
+    transition: transform 0.25s var(--ease);
+  }
+
+  .article-cta-checklist[open] summary :global(svg:last-child) {
+    transform: rotate(90deg);
+  }
+
+  .article-cta-checklist ol {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 4px 16px 16px 38px;
+    color: var(--ink-soft);
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+
+  .article-cta-checklist li::marker {
+    color: var(--design);
+    font-weight: 600;
+  }
+
+  .article-cta-actions {
+    display: grid;
+    gap: 8px;
+    justify-items: stretch;
+    min-width: min(100%, 230px);
+  }
+
+  .article-cta-actions .btn {
+    justify-content: center;
+    width: 100%;
+    white-space: normal;
+    text-align: left;
+  }
+
+  @media (max-width: 760px) {
+    .article-cta {
+      grid-template-columns: 1fr;
+    }
+
+    .article-cta-actions {
+      min-width: 0;
+    }
+  }
+</style>

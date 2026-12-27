@@ -254,7 +254,7 @@ export function articleSchema(options: {
   slug: string;
 }): Schema {
   const root = siteRoot(options.baseUrl);
-  const url = new URL(`${base}news/${options.slug}/`, String(options.baseUrl)).href;
+  const url = new URL(`${base}blog/${options.slug}/`, String(options.baseUrl)).href;
   const image = new URL(`${base}og.png`, String(options.baseUrl)).href;
 
   return {
@@ -305,10 +305,10 @@ export function newsListSchema(
   return {
     '@context': 'https://schema.org',
     '@type': 'Blog',
-    '@id': `${root}/news/#blog`,
+    '@id': `${root}/blog/#blog`,
     name: `Блог ${site.brand}`,
     description: 'Практические заметки об ИТ, маркетинге и дизайне для малого бизнеса.',
-    url: `${root}/news/`,
+    url: `${root}/blog/`,
     inLanguage: 'ru-RU',
     publisher: {
       '@id': `${root}#organization`,
@@ -317,7 +317,7 @@ export function newsListSchema(
       '@type': 'BlogPosting',
       headline: post.title,
       description: post.description,
-      url: `${root}/news/${post.slug}/`,
+      url: `${root}/blog/${post.slug}/`,
       datePublished: post.date.toISOString(),
       author: {
         '@type': 'Person',

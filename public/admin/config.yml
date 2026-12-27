@@ -13,9 +13,9 @@ public_folder: /uploads
 
 collections:
   - name: news
-    label: Новости
-    label_singular: Новость
-    description: Заметки и статьи на странице /news/
+    label: Блог
+    label_singular: Статья
+    description: Заметки и статьи на странице /blog/
     folder: src/content/news
     create: true
     delete: true

@@ -12,7 +12,7 @@ import { breadcrumbSchema, newsListSchema } from '../../lib/schema';
 const baseUrl = Astro.site ?? Astro.url.origin;
 const crumbs = [
   { label: 'Главная', href: '/' },
-  { label: 'Новости', href: '/news/' },
+  { label: 'Блог', href: '/blog/' },
 ];
 
 const posts = (await getCollection('news')).sort(
@@ -35,12 +35,12 @@ const jsonLd = [
 ---
 
 <BaseLayout
-  title="Новости и заметки IVA — об ИТ, маркетинге и дизайне для бизнеса"
-  description="Практические заметки об ИТ, маркетинге и дизайне для малого бизнеса: как не переплачивать, что проверить перед запуском и какие решения работают."
+  title="Блог IVA — практические заметки об ИТ, маркетинге и дизайне"
+  description="Заметки об ИТ, маркетинге и дизайне для малого бизнеса: как не переплачивать, что проверить перед запуском и какие решения работают."
   jsonLd={jsonLd}
 >
   <PageHero
-    eyebrow="Новости"
+    eyebrow="Блог"
     title="Заметки о том, что реально помогает бизнесу"
     text="Без дайджестов и новостей индустрии. Пишем о задачах, с которыми сталкиваемся сами: техника, трафик, бренд и деньги, которые на это уходят."
   >
@@ -60,7 +60,7 @@ const jsonLd = [
     </div>
   </PageHero>
 
-  <section class="section section--tight news-section">
+  <section class="section section--tight blog-section">
     <div class="container">
       {
         posts.length === 0 ? (
