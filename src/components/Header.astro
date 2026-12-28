@@ -255,7 +255,7 @@ function isActive(href: string): boolean {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 20px;
+    gap: 12px;
     height: var(--header-h);
   }
 
@@ -263,7 +263,7 @@ function isActive(href: string): boolean {
     display: inline-flex;
     align-items: center;
     align-self: flex-start;
-    width: clamp(150px, 18vw, 260px);
+    width: clamp(132px, 12vw, 168px);
     height: 114px;
     flex: 0 0 auto;
     border-radius: 12px;
@@ -328,7 +328,7 @@ function isActive(href: string): boolean {
   .desktop-nav {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: 0;
     margin-left: auto;
   }
 
@@ -337,10 +337,10 @@ function isActive(href: string): boolean {
     display: inline-flex;
     align-items: center;
     min-height: 44px;
-    padding: 0 13px;
+    padding: 0 9px;
     border-radius: 10px;
     color: var(--ink-soft);
-    font-size: 0.92rem;
+    font-size: 0.86rem;
     font-weight: 700;
     white-space: nowrap;
     transition:
@@ -351,9 +351,9 @@ function isActive(href: string): boolean {
   .nav-link::after {
     content: '';
     position: absolute;
-    right: 13px;
+    right: 9px;
     bottom: 4px;
-    left: 13px;
+    left: 9px;
     height: 2px;
     border-radius: 2px;
     background: var(--nav-accent);
@@ -539,13 +539,13 @@ function isActive(href: string): boolean {
 
   @media (max-width: 1080px) {
     .nav-link {
-      padding-inline: 10px;
-      font-size: 0.88rem;
+      padding-inline: 8px;
+      font-size: 0.84rem;
     }
 
     .nav-link::after {
-      right: 10px;
-      left: 10px;
+      right: 8px;
+      left: 8px;
     }
 
     .header-cta {
