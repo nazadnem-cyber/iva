@@ -7,7 +7,11 @@ import Icon from './Icon.astro';
 // добавят хотя бы один кейс. Существующие блоки кейсов (ServiceCases, /cases/) не трогаем.
 const base = import.meta.env.BASE_URL;
 const cases = (await getCollection('cases'))
-  .sort((a, b) => (b.data.date?.valueOf() ?? 0) - (a.data.date?.valueOf() ?? 0))
+  .sort(
+    (a, b) =>
+      (a.data.order ?? 999) - (b.data.order ?? 999) ||
+      (b.data.date?.valueOf() ?? 0) - (a.data.date?.valueOf() ?? 0),
+  )
   .slice(0, 3);
 ---
 

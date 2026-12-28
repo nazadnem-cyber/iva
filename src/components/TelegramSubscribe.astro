@@ -2,8 +2,8 @@
 import site from '../data/site.json';
 import Icon from './Icon.astro';
 
-// TODO(owner): указать ссылку на Telegram-канал в src/data/site.json → telegramChannelUrl.
-// Пока ссылка не задана, блок ведёт в личный Telegram — адрес канала не выдумываем.
+// Ссылка на Telegram-канал берётся из src/data/site.json → telegramChannelUrl.
+// Если ссылка не задана, блок ведёт в личный Telegram.
 const channelUrl = (site.telegramChannelUrl ?? '').trim();
 const hasChannel = Boolean(channelUrl);
 const href = hasChannel ? channelUrl : site.telegramUrl;

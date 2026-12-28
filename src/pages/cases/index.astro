@@ -14,7 +14,9 @@ const crumbs = [
 ];
 
 const cases = (await getCollection('cases')).sort(
-  (a, b) => (b.data.date?.valueOf() ?? 0) - (a.data.date?.valueOf() ?? 0),
+  (a, b) =>
+    (a.data.order ?? 999) - (b.data.order ?? 999) ||
+    (b.data.date?.valueOf() ?? 0) - (a.data.date?.valueOf() ?? 0),
 );
 
 const jsonLd = [breadcrumbSchema(baseUrl, crumbs)];

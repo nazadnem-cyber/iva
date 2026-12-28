@@ -47,25 +47,89 @@ function trackMetrikaPageview(): void {
   ym(Number(METRIKA_ID), 'hit', window.location.href, { title: document.title });
 }
 
-function initAnalytics(signal: AbortSignal): void {
+// Клики по WhatsApp, телефону, e-mail и мессенджерам отлавливают автоцели Метрики
+// (trackLinks включён в init). Здесь — только досылка хитов при переходах ClientRouter.
+function initAnalytics(): void {
   if (!METRIKA_ID) return;
 
   trackMetrikaPageview();
+}
 
-  document.addEventListener(
-    'click',
-    (event) => {
-      const target = event.target instanceof Element ? event.target.closest('a') : null;
-      if (!target) return;
+function initCaseSlider(signal: AbortSignal): void {
+  document.querySelectorAll<HTMLElement>('[data-case-slider]').forEach((slider) => {
+    const track = slider.querySelector<HTMLElement>('[data-case-slider-track]');
+    const slides = Array.from(slider.querySelectorAll<HTMLElement>('[data-case-slide]'));
+    if (!track || slides.length < 2) return;
 
-      const href = target.getAttribute('href') ?? '';
-      if (href.startsWith('tel:')) reachGoal('phone_click');
-      else if (href.startsWith('mailto:')) reachGoal('email_click');
-      else if (href.includes('t.me/')) reachGoal('telegram_click');
-      else if (href.includes('wa.me/')) reachGoal('whatsapp_click');
-    },
-    { signal },
-  );
+    const prev = slider.querySelector<HTMLButtonElement>('[data-case-slider-prev]');
+    const next = slider.querySelector<HTMLButtonElement>('[data-case-slider-next]');
+    const dots = Array.from(slider.querySelectorAll<HTMLButtonElement>('[data-case-slider-dot]'));
+    const count = slider.querySelector<HTMLElement>('[data-case-slider-count]');
+    let index = 0;
+    let raf = 0;
+
+    const setActive = (nextIndex: number): void => {
+      index = Math.max(0, Math.min(slides.length - 1, nextIndex));
+      dots.forEach((dot, i) => {
+        const active = i === index;
+        dot.classList.toggle('is-active', active);
+        dot.setAttribute('aria-current', active ? 'true' : 'false');
+      });
+      if (count) count.textContent = `${index + 1} / ${slides.length}`;
+    };
+
+    const goTo = (nextIndex: number): void => {
+      const target = (nextIndex + slides.length) % slides.length;
+      track.scrollTo({
+        left: slides[target].offsetLeft,
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+      });
+      setActive(target);
+    };
+
+    prev?.addEventListener('click', () => goTo(index - 1), { signal });
+    next?.addEventListener('click', () => goTo(index + 1), { signal });
+    dots.forEach((dot, i) => dot.addEventListener('click', () => goTo(i), { signal }));
+
+    track.addEventListener(
+      'scroll',
+      () => {
+        window.cancelAnimationFrame(raf);
+        raf = window.requestAnimationFrame(() => {
+          const center = track.scrollLeft + track.clientWidth / 2;
+          let closest = 0;
+          let minDistance = Number.POSITIVE_INFINITY;
+          slides.forEach((slide, i) => {
+            const slideCenter = slide.offsetLeft + slide.offsetWidth / 2;
+            const distance = Math.abs(slideCenter - center);
+            if (distance < minDistance) {
+              minDistance = distance;
+              closest = i;
+            }
+          });
+          setActive(closest);
+        });
+      },
+      { passive: true, signal },
+    );
+
+    track.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+          goTo(index - 1);
+        } else if (event.key === 'ArrowRight') {
+          event.preventDefault();
+          goTo(index + 1);
+        }
+      },
+      { signal },
+    );
+
+    signal.addEventListener('abort', () => window.cancelAnimationFrame(raf), { once: true });
+    setActive(0);
+  });
 }
 
 let controller: AbortController | null = null;
@@ -93,7 +157,8 @@ function init(): void {
   initAccordions(signal);
   initForms(signal);
   initQuiz(signal);
-  initAnalytics(signal);
+  initCaseSlider(signal);
+  initAnalytics();
   handleLeadRedirect();
   scrollToHash(signal);
 }
