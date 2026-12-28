@@ -23,7 +23,7 @@ import ScrollTop from '../components/ScrollTop.astro';
 import Snow from '../components/Snow.astro';
 import TelegramSubscribe from '../components/TelegramSubscribe.astro';
 import UrgentCallWidget from '../components/UrgentCallWidget.astro';
-import { professionalServiceSchema, websiteSchema } from '../lib/schema';
+import { localBusinessSchema, organizationSchema, websiteSchema } from '../lib/schema';
 
 interface Props {
   title: string;
@@ -39,12 +39,30 @@ interface Props {
    * always — B2C-страница, if-private — показывать только при заходе из B2C-контекста.
    */
   urgent?: 'always' | 'if-private';
+  /** LocalBusiness в JSON-LD — только для B2C-страниц (частные клиенты, выездной мастер). */
+  localBusiness?: boolean;
 }
 
-const { title, description, image, type, publishedTime, modifiedTime, noindex, jsonLd, urgent } = Astro.props;
+const {
+  title,
+  description,
+  image,
+  type,
+  publishedTime,
+  modifiedTime,
+  noindex,
+  jsonLd,
+  urgent,
+  localBusiness = false,
+} = Astro.props;
 const baseUrl = Astro.site ?? Astro.url.origin;
 const pageSchemas = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
-const schemas = [professionalServiceSchema(baseUrl), websiteSchema(baseUrl), ...pageSchemas];
+const schemas = [
+  organizationSchema(baseUrl),
+  websiteSchema(baseUrl),
+  ...(localBusiness ? [localBusinessSchema(baseUrl)] : []),
+  ...pageSchemas,
+];
 ---
 
 <!doctype html>

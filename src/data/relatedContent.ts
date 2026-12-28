@@ -22,6 +22,18 @@ export const articlesByService: Record<string, RelatedArticle[]> = {
       label: 'Чек-лист перед запуском сайта: 12 пунктов, которые забывают',
     },
   ],
+  'expert-site': [
+    {
+      slug: 'checklist-pered-zapuskom-sajta',
+      label: 'Чек-лист перед запуском сайта: 12 пунктов, которые забывают',
+    },
+  ],
+  seo: [
+    {
+      slug: 'checklist-pered-zapuskom-sajta',
+      label: 'Чек-лист перед запуском сайта: 12 пунктов, которые забывают',
+    },
+  ],
   branding: [
     {
       slug: 'brend-nachinaetsya-ne-s-logotipa',
@@ -41,6 +53,12 @@ export const articlesByService: Record<string, RelatedArticle[]> = {
     },
   ],
   'computer-repair': [
+    {
+      slug: 'remont-ili-zamena-tehniki',
+      label: 'Ремонт техники: когда чинить, а когда менять',
+    },
+  ],
+  'home-computer-help': [
     {
       slug: 'remont-ili-zamena-tehniki',
       label: 'Ремонт техники: когда чинить, а когда менять',

@@ -1,4 +1,5 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import B2BQuiz from '../components/B2BQuiz.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
@@ -44,11 +45,15 @@ const privateCount = services.filter((service) => service.segments.includes('pri
 const sharedCount = services.filter(
   (service) => service.segments.includes('business') && service.segments.includes('private'),
 ).length;
+
+const latestPosts = (await getCollection('news'))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
+  .slice(0, 3);
 ---
 
 <BaseLayout
   title="Услуги — компьютерная помощь, сайты, маркетинг и дизайн | IVA"
-  description={`${services.length} ${pluralServices(services.length)} для частных клиентов и бизнеса: компьютерная помощь на дому, ремонт техники, Wi-Fi, восстановление данных, сайты, реклама и продвижение, контент и SMM, SEO, Авито, фирменный стиль, мерч и кастомизация.`}
+  description={`${services.length} ${pluralServices(services.length)} для бизнеса и частных клиентов: компьютерная помощь, ремонт техники, Wi-Fi, восстановление данных, сайты, реклама, SMM, SEO, Авито и фирменный стиль.`}
   jsonLd={jsonLd}
 >
   <PageHero
@@ -224,6 +229,32 @@ const sharedCount = services.filter(
   </section>
 
   <ExpressAuditSection />
+
+  <section class="section section--tight articles-section">
+    <div class="container">
+      <div class="articles-panel" data-reveal>
+        <div>
+          <p class="eyebrow eyebrow--it">Полезно знать</p>
+          <h2>Свежие заметки блога</h2>
+          <p class="articles-lead">
+            Разбираем задачи, с которыми приходят клиенты: от ремонта техники до рекламы и бренда. Планы по темам
+            открыты в <a href={`${base}content-plan/`}>контент-плане</a>.
+          </p>
+        </div>
+        <ul class="articles-list" role="list">
+          {latestPosts.map((post) => (
+            <li>
+              <a href={`${base}blog/${post.id}/`}>
+                <Icon name="file-text" size={18} />
+                <span>{post.data.title}</span>
+                <Icon name="arrow-right" size={16} />
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  </section>
 
   <CtaSection />
 </BaseLayout>
@@ -592,6 +623,89 @@ const sharedCount = services.filter(
 
   .brief-details-body {
     padding: 0 14px 14px;
+  }
+
+  .articles-panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px 28px;
+    padding: clamp(20px, 3vw, 28px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .articles-panel > div {
+    flex: 1 1 280px;
+  }
+
+  .articles-panel h2 {
+    margin-top: 2px;
+    font-size: clamp(1.25rem, 2vw, 1.6rem);
+  }
+
+  .articles-lead {
+    max-width: 46ch;
+    margin-top: 8px;
+    color: var(--ink-soft);
+    font-size: 0.86rem;
+    line-height: 1.55;
+  }
+
+  .articles-lead a {
+    color: var(--it);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .articles-list {
+    display: grid;
+    gap: 6px;
+    flex: 1 1 320px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .articles-list a {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 9px 13px;
+    border: 1px solid color-mix(in srgb, var(--it) 22%, var(--line));
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--it-soft) 55%, var(--surface));
+    color: var(--ink);
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.4;
+    transition:
+      border-color 0.3s var(--ease),
+      color 0.3s var(--ease);
+  }
+
+  .articles-list a:hover {
+    border-color: color-mix(in srgb, var(--it) 55%, var(--line));
+    color: var(--it);
+  }
+
+  .articles-list :global(svg) {
+    flex: 0 0 auto;
+    color: var(--it);
+  }
+
+  .articles-list a :global(svg:last-child) {
+    margin-left: auto;
+    transition: transform 0.3s var(--ease);
+  }
+
+  .articles-list a:hover :global(svg:last-child) {
+    transform: translateX(3px);
   }
 
   @media (max-width: 980px) {

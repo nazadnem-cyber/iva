@@ -17,6 +17,7 @@ import { audienceLabel, directionById, PRICE_FOOTNOTE, services } from '../../da
 import type { Service } from '../../data/services';
 import { servicePages } from '../../data/servicePages';
 import { articlesByService } from '../../data/relatedContent';
+import { serviceSeo } from '../../data/seo';
 import { breadcrumbSchema, faqSchema, servicePageSchema } from '../../lib/schema';
 
 export function getStaticPaths() {
@@ -37,6 +38,7 @@ if (!content) {
   throw new Error(`No landing content for service "${service.slug}"`);
 }
 
+const seo = serviceSeo(service, content);
 const direction = directionById[service.direction];
 const base = import.meta.env.BASE_URL;
 const baseUrl = Astro.site ?? Astro.url.origin;
@@ -85,7 +87,13 @@ const trust = [
 ];
 ---
 
-<BaseLayout title={content.seoTitle} description={content.seoDescription} jsonLd={jsonLd} urgent={urgent}>
+<BaseLayout
+  title={seo.title}
+  description={seo.description}
+  jsonLd={jsonLd}
+  urgent={urgent}
+  localBusiness={service.segments.includes('private')}
+>
   <PageHero
     eyebrow={`${direction.label} · ${audienceLabel(service)}`}
     title={content.h1}
