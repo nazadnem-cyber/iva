@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import CasesSlot from '../components/CasesSlot.astro';
 import CtaSection from '../components/CtaSection.astro';
 import DirectionCard from '../components/DirectionCard.astro';
 import Faq from '../components/Faq.astro';
@@ -168,6 +169,8 @@ const businessServices = servicesForAudience('business');
   <Steps />
 
   <WhyUs />
+
+  <CasesSlot />
 
   <section class="section news-preview">
     <div class="container">
