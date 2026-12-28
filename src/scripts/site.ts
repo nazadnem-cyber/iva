@@ -47,25 +47,89 @@ function trackMetrikaPageview(): void {
   ym(Number(METRIKA_ID), 'hit', window.location.href, { title: document.title });
 }
 
-function initAnalytics(signal: AbortSignal): void {
+// Клики по WhatsApp, телефону, e-mail и мессенджерам отлавливают автоцели Метрики
+// (trackLinks включён в init). Здесь — только досылка хитов при переходах ClientRouter.
+function initAnalytics(): void {
   if (!METRIKA_ID) return;
 
   trackMetrikaPageview();
+}
 
-  document.addEventListener(
-    'click',
-    (event) => {
-      const target = event.target instanceof Element ? event.target.closest('a') : null;
-      if (!target) return;
+function initCaseSlider(signal: AbortSignal): void {
+  document.querySelectorAll<HTMLElement>('[data-case-slider]').forEach((slider) => {
+    const track = slider.querySelector<HTMLElement>('[data-case-slider-track]');
+    const slides = Array.from(slider.querySelectorAll<HTMLElement>('[data-case-slide]'));
+    if (!track || slides.length < 2) return;
 
-      const href = target.getAttribute('href') ?? '';
-      if (href.startsWith('tel:')) reachGoal('phone_click');
-      else if (href.startsWith('mailto:')) reachGoal('email_click');
-      else if (href.includes('t.me/')) reachGoal('telegram_click');
-      else if (href.includes('wa.me/')) reachGoal('whatsapp_click');
-    },
-    { signal },
-  );
+    const prev = slider.querySelector<HTMLButtonElement>('[data-case-slider-prev]');
+    const next = slider.querySelector<HTMLButtonElement>('[data-case-slider-next]');
+    const dots = Array.from(slider.querySelectorAll<HTMLButtonElement>('[data-case-slider-dot]'));
+    const count = slider.querySelector<HTMLElement>('[data-case-slider-count]');
+    let index = 0;
+    let raf = 0;
+
+    const setActive = (nextIndex: number): void => {
+      index = Math.max(0, Math.min(slides.length - 1, nextIndex));
+      dots.forEach((dot, i) => {
+        const active = i === index;
+        dot.classList.toggle('is-active', active);
+        dot.setAttribute('aria-current', active ? 'true' : 'false');
+      });
+      if (count) count.textContent = `${index + 1} / ${slides.length}`;
+    };
+
+    const goTo = (nextIndex: number): void => {
+      const target = (nextIndex + slides.length) % slides.length;
+      track.scrollTo({
+        left: slides[target].offsetLeft,
+        behavior: prefersReducedMotion() ? 'auto' : 'smooth',
+      });
+      setActive(target);
+    };
+
+    prev?.addEventListener('click', () => goTo(index - 1), { signal });
+    next?.addEventListener('click', () => goTo(index + 1), { signal });
+    dots.forEach((dot, i) => dot.addEventListener('click', () => goTo(i), { signal }));
+
+    track.addEventListener(
+      'scroll',
+      () => {
+        window.cancelAnimationFrame(raf);
+        raf = window.requestAnimationFrame(() => {
+          const center = track.scrollLeft + track.clientWidth / 2;
+          let closest = 0;
+          let minDistance = Number.POSITIVE_INFINITY;
+          slides.forEach((slide, i) => {
+            const slideCenter = slide.offsetLeft + slide.offsetWidth / 2;
+            const distance = Math.abs(slideCenter - center);
+            if (distance < minDistance) {
+              minDistance = distance;
+              closest = i;
+            }
+          });
+          setActive(closest);
+        });
+      },
+      { passive: true, signal },
+    );
+
+    track.addEventListener(
+      'keydown',
+      (event) => {
+        if (event.key === 'ArrowLeft') {
+          event.preventDefault();
+          goTo(index - 1);
+        } else if (event.key === 'ArrowRight') {
+          event.preventDefault();
+          goTo(index + 1);
+        }
+      },
+      { signal },
+    );
+
+    signal.addEventListener('abort', () => window.cancelAnimationFrame(raf), { once: true });
+    setActive(0);
+  });
 }
 
 let controller: AbortController | null = null;
@@ -84,6 +148,7 @@ function init(): void {
   initPupil(signal);
   initMobileMenu(signal);
   initMessengerWidget(signal);
+  initUrgentWidget(signal);
   initScrollTop(signal);
   initHummingbird(signal);
   initSnow(signal);
@@ -91,7 +156,9 @@ function init(): void {
   initReveal();
   initAccordions(signal);
   initForms(signal);
-  initAnalytics(signal);
+  initQuiz(signal);
+  initCaseSlider(signal);
+  initAnalytics();
   handleLeadRedirect();
   scrollToHash(signal);
 }
@@ -226,6 +293,244 @@ function initMessengerWidget(signal: AbortSignal): void {
     },
     { signal },
   );
+}
+
+const AUDIENCE_STORAGE_KEY = 'iva-audience-private';
+
+function initUrgentWidget(signal: AbortSignal): void {
+  const widget = document.querySelector<HTMLElement>('[data-urgent-widget]');
+  if (!widget) return;
+
+  const mode = widget.dataset.mode === 'if-private' ? 'if-private' : 'always';
+  let privateContext = mode === 'always';
+
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('audience') === 'private') {
+      privateContext = true;
+      window.sessionStorage.setItem(AUDIENCE_STORAGE_KEY, '1');
+    } else if (window.sessionStorage.getItem(AUDIENCE_STORAGE_KEY) === '1') {
+      privateContext = true;
+    }
+  } catch {
+    // sessionStorage может быть недоступен — работаем без него
+  }
+
+  if (!privateContext && document.referrer) {
+    try {
+      const referrer = new URL(document.referrer);
+      if (referrer.origin === window.location.origin && /\/private\/?$/.test(referrer.pathname)) {
+        privateContext = true;
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  if (mode === 'always') {
+    privateContext = true;
+    try {
+      window.sessionStorage.setItem(AUDIENCE_STORAGE_KEY, '1');
+    } catch {
+      // ignore
+    }
+  }
+
+  const show = mode === 'always' || privateContext;
+  widget.dataset.show = String(show);
+  document.body.classList.toggle('has-urgent', show);
+  signal.addEventListener('abort', () => document.body.classList.remove('has-urgent'), { once: true });
+
+  if (!show) return;
+
+  const panel = widget.querySelector<HTMLElement>('[data-urgent-panel]');
+  const toggle = widget.querySelector<HTMLButtonElement>('[data-urgent-toggle]');
+  if (!panel || !toggle) return;
+
+  const setOpen = (open: boolean): void => {
+    panel.dataset.open = String(open);
+    panel.setAttribute('aria-hidden', String(!open));
+    toggle.setAttribute('aria-expanded', String(open));
+    if (open) {
+      panel.removeAttribute('inert');
+    } else {
+      panel.setAttribute('inert', '');
+    }
+  };
+
+  setOpen(false);
+
+  toggle.addEventListener(
+    'click',
+    () => {
+      const open = panel.dataset.open !== 'true';
+      setOpen(open);
+      if (open) reachGoal('urgent_widget_open');
+    },
+    { signal },
+  );
+
+  document.addEventListener(
+    'click',
+    (event) => {
+      if (panel.dataset.open !== 'true') return;
+      const target = event.target;
+      if (target instanceof Node && !widget.contains(target)) setOpen(false);
+    },
+    { signal },
+  );
+
+  document.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key === 'Escape' && panel.dataset.open === 'true') {
+        setOpen(false);
+        toggle.focus();
+      }
+    },
+    { signal },
+  );
+
+  widget.querySelectorAll<HTMLAnchorElement>('[data-urgent-lead]').forEach((link) => {
+    link.addEventListener(
+      'click',
+      () => {
+        setOpen(false);
+        reachGoal('urgent_call_click');
+      },
+      { signal },
+    );
+  });
+}
+
+interface QuizResultData {
+  slug: string;
+  audience: string;
+  title: string;
+  priceFrom: string;
+  url: string;
+}
+
+function initQuiz(signal: AbortSignal): void {
+  document.querySelectorAll<HTMLElement>('[data-quiz]').forEach((root) => {
+    let results: Record<string, QuizResultData> = {};
+    try {
+      results = JSON.parse(root.dataset.quizResults ?? '{}') as Record<string, QuizResultData>;
+    } catch {
+      results = {};
+    }
+
+    const answers: Record<string, string> = {};
+    const questionTitles: Record<string, string> = {};
+    const optionLabels: Record<string, Record<string, string>> = {};
+
+    root.querySelectorAll<HTMLElement>('[data-quiz-question]').forEach((question) => {
+      const id = question.dataset.quizQuestion ?? '';
+      if (!id) return;
+      questionTitles[id] = question.querySelector<HTMLElement>('[data-quiz-title]')?.textContent?.trim() ?? id;
+      optionLabels[id] = {};
+      question.querySelectorAll<HTMLInputElement>('[data-quiz-option]').forEach((input) => {
+        optionLabels[id][input.value] = input.closest('label')?.textContent?.replace(/\s+/g, ' ').trim() ?? input.value;
+      });
+    });
+
+    const result = root.querySelector<HTMLElement>('[data-quiz-result]');
+    const titleEl = root.querySelector<HTMLElement>('[data-quiz-result-title]');
+    const priceEl = root.querySelector<HTMLElement>('[data-quiz-result-price]');
+    const noteEl = root.querySelector<HTMLElement>('[data-quiz-result-note]');
+    const serviceLink = root.querySelector<HTMLAnchorElement>('[data-quiz-service-link]');
+    const sendBtn = root.querySelector<HTMLButtonElement>('[data-quiz-send]');
+    const hintEl = root.querySelector<HTMLElement>('[data-quiz-send-hint]');
+    const waUrl = root.dataset.whatsappUrl ?? '';
+
+    let completedFired = false;
+
+    const currentMatch = (): QuizResultData | undefined => results[`${answers.need}:${answers.segment}`];
+
+    const update = (): void => {
+      const questionIds = Object.keys(questionTitles);
+      const completed = questionIds.length > 0 && questionIds.every((id) => Boolean(answers[id]));
+      if (!result) return;
+
+      if (!completed) {
+        result.hidden = true;
+        return;
+      }
+
+      const match = currentMatch();
+      if (titleEl) titleEl.textContent = match ? match.title : 'Рассчитаем индивидуально';
+      if (priceEl) {
+        priceEl.textContent = match ? `от ${match.priceFrom}` : 'Стоимость зависит от задачи';
+      }
+      if (noteEl) {
+        noteEl.textContent = match
+          ? 'Ориентир по каталогу. Точную смету зафиксируем после короткого брифа — до старта работ.'
+          : 'Подберём решение под задачу и назовём вилку стоимости после короткого разговора.';
+      }
+      if (serviceLink) {
+        if (match) {
+          serviceLink.href = match.url;
+          serviceLink.hidden = false;
+        } else {
+          serviceLink.hidden = true;
+        }
+      }
+
+      const wasHidden = result.hidden;
+      result.hidden = false;
+      if (wasHidden && !completedFired) {
+        completedFired = true;
+        reachGoal('quiz_completed');
+      }
+    };
+
+    root.addEventListener(
+      'change',
+      (event) => {
+        const field = event.target;
+        if (!(field instanceof HTMLInputElement) || !field.matches('[data-quiz-option]')) return;
+        const question = field.closest<HTMLElement>('[data-quiz-question]');
+        const id = question?.dataset.quizQuestion ?? '';
+        if (!id || !field.checked) return;
+        answers[id] = field.value;
+        update();
+      },
+      { signal },
+    );
+
+    sendBtn?.addEventListener(
+      'click',
+      () => {
+        const questionIds = Object.keys(questionTitles);
+        const lines = [
+          'Здравствуйте! Нужен точный расчёт. Ответы из квиза на сайте IVA:',
+          ...questionIds.map((id) => `${questionTitles[id]}: ${optionLabels[id]?.[answers[id]] ?? answers[id] ?? '—'}`),
+        ];
+        const match = currentMatch();
+        if (match) lines.push(`Ориентир: ${match.title} — от ${match.priceFrom}`);
+        lines.push(`Страница: ${window.location.pathname}`);
+        const text = lines.join('\n');
+
+        void copyText(text);
+        reachGoal('quiz_send');
+        if (hintEl) {
+          hintEl.textContent =
+            'Ответы скопированы в буфер обмена. Если WhatsApp не открылся — вставьте текст в чат вручную.';
+        }
+
+        if (waUrl) {
+          const link = document.createElement('a');
+          link.href = `${waUrl}?text=${encodeURIComponent(text)}`;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+        }
+      },
+      { signal },
+    );
+  });
 }
 
 function initScrollTop(signal: AbortSignal): void {
@@ -687,7 +992,9 @@ function setFieldError(form: HTMLFormElement, name: string, message: string): vo
 
 function channelOf(form: HTMLFormElement): string {
   const checked = form.querySelector<HTMLInputElement>('[name="channel"]:checked');
-  return checked?.value ?? 'email';
+  if (checked) return checked.value;
+  const fixed = form.querySelector<HTMLInputElement>('input[type="hidden"][name="channel"]');
+  return fixed?.value || 'email';
 }
 
 function isValidEmail(value: string): boolean {
@@ -731,6 +1038,15 @@ function applyChannel(form: HTMLFormElement): void {
   const label = form.querySelector<HTMLElement>('[data-contact-label]');
   const hint = form.querySelector<HTMLElement>('[data-contact-hint]');
   if (!input) return;
+
+  if (channel === 'any') {
+    if (label) label.innerHTML = 'Контакт для ответа <span class="req" aria-hidden="true">*</span>';
+    input.placeholder = 'Телефон, email или @ник в Telegram';
+    input.autocomplete = 'off';
+    input.inputMode = 'text';
+    if (hint) hint.textContent = 'Напишем туда, где удобнее: в мессенджер, на почту или позвоним.';
+    return;
+  }
 
   if (channel === 'email') {
     if (label) label.innerHTML = 'Email для ответа <span class="req" aria-hidden="true">*</span>';
@@ -790,9 +1106,26 @@ function validateForm(form: HTMLFormElement): boolean {
   const contact = form.querySelector<HTMLInputElement>('[name="contact"]');
   const message = form.querySelector<HTMLTextAreaElement>('[name="message"]');
   const consent = form.querySelector<HTMLInputElement>('[name="consent"]');
+  const link = form.querySelector<HTMLInputElement>('[name="link"]');
   const channel = channelOf(form);
 
   let valid = true;
+
+  if (link) {
+    const linkValue = link.value.trim();
+    if (!linkValue) {
+      setFieldError(form, 'link', 'Укажите ссылку на сайт или профиль Авито');
+      valid = false;
+    } else if (linkValue.length > 300) {
+      setFieldError(form, 'link', 'Ссылка слишком длинная — до 300 символов');
+      valid = false;
+    } else if (!/^(https?:\/\/)?[^\s.]+\.[^\s]{2,}(\/\S*)?$/i.test(linkValue)) {
+      setFieldError(form, 'link', 'Нужна ссылка вида https://site.ru или site.ru');
+      valid = false;
+    } else {
+      setFieldError(form, 'link', '');
+    }
+  }
 
   const nameValue = name?.value.trim() ?? '';
   if (nameValue.length < 2) {
@@ -873,7 +1206,10 @@ function showFormPanel(
   if (error) error.hidden = true;
 
   setFormState(form, panelName === 'success' ? 'success' : 'idle');
-  if (panelName === 'success') reachGoal('lead_submit');
+  if (panelName === 'success') {
+    reachGoal('lead_submit');
+    if (form.matches('[data-express-audit]')) reachGoal('express_audit_submit');
+  }
 
   if (options.scroll === false) return;
 
@@ -949,6 +1285,7 @@ function channelLabel(value: unknown): string {
   if (value === 'phone') return 'телефон';
   if (value === 'whatsapp') return 'WhatsApp';
   if (value === 'email') return 'Email';
+  if (value === 'any') return 'любой канал';
   return String(value ?? '');
 }
 
@@ -965,8 +1302,9 @@ function showLeadSuccess(
 ): void {
   const composition = form.querySelector<HTMLElement>('[data-success-composition]');
   if (composition) {
-    const parts = [payload.name, payload.service || 'услуга не выбрана', channelLabel(payload.channel)].filter(Boolean);
-    composition.textContent = String(parts.join(' · '));
+    const parts = [payload.name, payload.service || 'услуга не выбрана'];
+    if (payload.channel && payload.channel !== 'any') parts.push(channelLabel(payload.channel));
+    composition.textContent = parts.filter(Boolean).join(' · ');
   }
   const delivery = form.querySelector<HTMLElement>('[data-success-delivery]');
   if (delivery) delivery.textContent = deliveryLabel(delivered);
@@ -1311,8 +1649,8 @@ function buildLeadText(payload: Record<string, unknown>): string {
   const details: string[] = [];
   if (payload.segment === 'private') details.push('Сегмент: частным клиентам');
   else if (payload.segment === 'business') details.push('Сегмент: бизнесу');
-  if (payload.scale) details.push(`Масштаб: ${String(payload.scale)}`);
   if (payload.site) details.push(`Сайт: ${String(payload.site)}`);
+  if (payload.scale) details.push(`Масштаб: ${String(payload.scale)}`);
   if (payload.budget) details.push(`Бюджет: ${String(payload.budget)}`);
   if (payload.deadline) details.push(`Желаемые сроки: ${String(payload.deadline)}`);
   if (payload.hasBrand) details.push(`Логотип/фирстиль: ${String(payload.hasBrand)}`);
@@ -1372,7 +1710,11 @@ function handleLeadRedirect(): void {
     `${window.location.pathname}${query ? `?${query}` : ''}${window.location.hash}`,
   );
 
-  const form = document.querySelector<HTMLFormElement>('[data-lead-form]');
+  // На страницах со статьями перед основной формой может стоять форма экспресс-аудита —
+  // результат возврата относим к основной заявке, а не к ней.
+  const form =
+    document.querySelector<HTMLFormElement>('[data-lead-form]:not([data-express-audit])') ??
+    document.querySelector<HTMLFormElement>('[data-lead-form]');
   if (!form) return;
   restoreLeadText(form);
   if (result === 'ok') {
@@ -1638,24 +1980,44 @@ async function submitForm(form: HTMLFormElement): Promise<void> {
     return;
   }
 
+  const link = form.querySelector<HTMLInputElement>('[name="link"]');
+  const linkValue = link?.value.trim() ?? '';
   const serviceValue = hiddenService?.value ?? '';
-  const serviceLabel = serviceValue ? native?.selectedOptions[0]?.textContent?.trim() ?? '' : '';
+  const serviceOverride = form.querySelector<HTMLInputElement>('input[type="hidden"][name="serviceLabel"]')?.value.trim() ?? '';
+  const serviceSlugValue =
+    serviceValue.trim() ||
+    form.querySelector<HTMLInputElement>('input[type="hidden"][name="serviceSlug"]')?.value.trim() ||
+    '';
+  const serviceLabel =
+    serviceOverride || (serviceValue ? native?.selectedOptions[0]?.textContent?.trim() ?? '' : '');
+  const rawChannel = channelOf(form);
+  const channelValue = rawChannel === 'any' ? '' : rawChannel;
+  const messageValue = message?.value.trim() ?? '';
+  const fullMessage = linkValue
+    ? `Ссылка: ${linkValue}${messageValue ? `\n${messageValue}` : ''}`
+    : messageValue;
+  const explicitSegment = form.querySelector<HTMLInputElement>('input[type="hidden"][name="segment"]')?.value.trim() ?? '';
 
   const payload: Record<string, unknown> = {
     id: leadIdFor(form, 'lead'),
     kind: 'lead',
     name: name?.value.trim() ?? '',
     contact: contact?.value.trim() ?? '',
-    channel: channelOf(form),
+    channel: channelValue,
     service: serviceLabel,
-    serviceSlug: hiddenService?.value ?? '',
-    message: message?.value.trim() ?? '',
+    serviceSlug: serviceSlugValue,
+    message: fullMessage,
     consent: true,
     company: '',
     ts: Number(ts?.value ?? 0),
     page: page?.value ?? window.location.pathname,
     turnstileToken: token?.value ?? '',
   };
+
+  if (explicitSegment === 'business' || explicitSegment === 'private') {
+    payload.segment = explicitSegment;
+  }
+  if (linkValue) payload.site = linkValue;
 
   const format = form.querySelector<HTMLSelectElement>('[name="format"]');
   const district = form.querySelector<HTMLInputElement>('[name="district"]');

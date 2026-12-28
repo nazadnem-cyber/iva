@@ -13,14 +13,14 @@ export async function GET(context: APIContext) {
   const channelUrl = new URL(base, baseUrl);
 
   return rss({
-    title: `${site.brand} — новости и заметки`,
+    title: `${site.brand} — блог и заметки`,
     description: site.description,
     site: channelUrl,
     items: posts.map((post) => ({
       title: post.data.title,
       description: post.data.description,
       pubDate: post.data.date,
-      link: `${base}news/${post.id}/`,
+      link: `${base}blog/${post.id}/`,
       categories: [post.data.tag],
     })),
     customData: '<language>ru-RU</language>',

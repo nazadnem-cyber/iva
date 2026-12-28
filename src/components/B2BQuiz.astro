@@ -1,0 +1,317 @@
+---
+import Icon from './Icon.astro';
+import site from '../data/site.json';
+import { quizQuestions, quizResultsMap } from '../data/quiz';
+
+const results = quizResultsMap();
+const resultsJson = JSON.stringify(results).replace(/</g, '\\u003c');
+---
+
+<div
+  class="quiz"
+  data-quiz
+  data-quiz-results={resultsJson}
+  data-whatsapp-url={site.whatsappUrl}
+>
+  <div class="quiz-head" data-reveal>
+    <p class="eyebrow eyebrow--it">Онлайн-расчёт</p>
+    <h2>Расчёт за 3 минуты</h2>
+    <p class="quiz-lead">
+      Ответьте на 4 вопроса — покажем ориентир по стоимости из каталога. Без звонков и регистрации.
+    </p>
+  </div>
+
+  <ol class="quiz-questions" role="list">
+    {
+      quizQuestions.map((question, index) => (
+        <li class="quiz-question" data-quiz-question={question.id} data-reveal style={`--reveal-delay: ${index * 60}ms;`}>
+          <fieldset>
+            <legend>
+              <span class="quiz-num">{String(index + 1).padStart(2, '0')}</span>
+              <span data-quiz-title>{question.title}</span>
+            </legend>
+            <div class="quiz-options">
+              {question.options.map((option) => (
+                <label class="quiz-option">
+                  <input
+                    type="radio"
+                    name={`quiz-${question.id}`}
+                    value={option.value}
+                    data-quiz-option
+                  />
+                  <span>{option.label}</span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+        </li>
+      ))
+    }
+  </ol>
+
+  <div class="quiz-result" data-quiz-result hidden aria-live="polite">
+    <p class="quiz-result-label">Ориентир по стоимости</p>
+    <p class="quiz-result-title" data-quiz-result-title></p>
+    <p class="quiz-result-price" data-quiz-result-price></p>
+    <p class="quiz-result-note" data-quiz-result-note></p>
+
+    <div class="quiz-result-actions">
+      <button class="btn btn--primary" type="button" data-quiz-send>
+        <Icon name="whatsapp" size={19} />
+        Получить точный расчёт
+      </button>
+      <a class="btn btn--secondary btn--sm" data-quiz-service-link href="#">
+        Подробнее об услуге
+        <Icon name="arrow-right" size={17} />
+      </a>
+    </div>
+
+    <p class="quiz-result-hint" data-quiz-send-hint>
+      Нажмите — ответы скопируются в буфер, откроется WhatsApp с готовым сообщением. Если чат не открылся,
+      вставьте скопированный текст вручную.
+    </p>
+
+    <a class="quiz-tg-link" href={site.telegramUrl} target="_blank" rel="noopener noreferrer">
+      <Icon name="telegram" size={16} />
+      Или напишите в Telegram
+    </a>
+  </div>
+</div>
+
+<style>
+  .quiz {
+    display: grid;
+    gap: clamp(20px, 3vw, 30px);
+  }
+
+  .quiz-head {
+    display: grid;
+    gap: 10px;
+    max-width: 720px;
+  }
+
+  .quiz-head h2 {
+    font-size: clamp(1.6rem, 3vw, 2.3rem);
+  }
+
+  .quiz-lead {
+    color: var(--ink-soft);
+    font-size: 0.98rem;
+    line-height: 1.6;
+  }
+
+  .quiz-questions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .quiz-question {
+    padding: clamp(16px, 2.2vw, 22px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .quiz-question fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .quiz-question legend {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    padding: 0;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .quiz-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: var(--it-soft);
+    color: var(--it);
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+  }
+
+  .quiz-options {
+    display: grid;
+    gap: 7px;
+  }
+
+  .quiz-option {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 8px 13px;
+    border: 1px solid var(--line);
+    border-radius: 11px;
+    background: #fffdf9;
+    color: var(--ink-soft);
+    font-size: 0.88rem;
+    font-weight: 500;
+    line-height: 1.3;
+    cursor: pointer;
+    transition:
+      border-color 0.25s var(--ease),
+      background-color 0.25s var(--ease),
+      color 0.25s var(--ease);
+  }
+
+  .quiz-option::before {
+    content: '';
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+    border: 1.5px solid #c8bfae;
+    border-radius: 50%;
+    background: #fff;
+    transition:
+      border-color 0.25s var(--ease),
+      box-shadow 0.25s var(--ease);
+  }
+
+  .quiz-option input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .quiz-option:hover {
+    border-color: color-mix(in srgb, var(--it) 38%, var(--line));
+    color: var(--ink);
+  }
+
+  .quiz-option:has(input:checked) {
+    border-color: var(--it);
+    background: var(--it-soft);
+    color: #1f43cc;
+    font-weight: 600;
+  }
+
+  .quiz-option:has(input:checked)::before {
+    border-color: var(--it);
+    box-shadow: inset 0 0 0 4px var(--it);
+  }
+
+  .quiz-option:has(input:focus-visible) {
+    outline: 3px solid rgba(46, 91, 255, 0.35);
+    outline-offset: 2px;
+  }
+
+  .quiz-result {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+    padding: clamp(20px, 3vw, 30px);
+    border: 1px solid color-mix(in srgb, var(--it) 26%, var(--line));
+    border-radius: var(--radius-lg);
+    background:
+      radial-gradient(460px 240px at 100% 0%, var(--it-soft), transparent 72%),
+      var(--surface);
+    box-shadow: var(--shadow);
+  }
+
+  .quiz-result-label {
+    color: var(--it);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .quiz-result-title {
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: clamp(1.2rem, 2vw, 1.5rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+
+  .quiz-result-price {
+    color: var(--it);
+    font-family: var(--font-display);
+    font-size: clamp(1.5rem, 2.8vw, 2rem);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.1;
+  }
+
+  .quiz-result-note {
+    max-width: 62ch;
+    color: var(--ink-soft);
+    font-size: 0.88rem;
+    line-height: 1.55;
+  }
+
+  .quiz-result-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .quiz-result-hint {
+    max-width: 66ch;
+    color: var(--ink-soft);
+    font-size: 0.78rem;
+    line-height: 1.45;
+  }
+
+  .quiz-tg-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 40px;
+    color: #0d6ea8;
+    font-size: 0.84rem;
+    font-weight: 600;
+  }
+
+  .quiz-tg-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  @media (max-width: 900px) {
+    .quiz-questions {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .quiz-result-actions {
+      display: grid;
+      width: 100%;
+      grid-template-columns: 1fr;
+    }
+
+    .quiz-result-actions .btn {
+      width: 100%;
+    }
+  }
+</style>

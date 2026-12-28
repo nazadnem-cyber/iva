@@ -7,8 +7,9 @@ import CtaSection from '../../components/CtaSection.astro';
 import Icon from '../../components/Icon.astro';
 import NewsCard from '../../components/NewsCard.astro';
 import NewsCover from '../../components/NewsCover.astro';
+import ArticleCta from '../../components/ArticleCta.astro';
 import site from '../../data/site.json';
-import { servicesByArticle } from '../../data/relatedContent';
+import { articleCtas, servicesByArticle } from '../../data/relatedContent';
 import { articleSchema, breadcrumbSchema } from '../../lib/schema';
 import { formatDate, readingMinutes, tagClass } from '../../lib/utils';
 
@@ -29,13 +30,14 @@ const { title, description, date, tag, cover } = entry.data;
 const { Content } = await render(entry);
 
 const baseUrl = Astro.site ?? Astro.url.origin;
-const pageUrl = new URL(`${import.meta.env.BASE_URL}news/${entry.id}/`, baseUrl).href;
+const pageUrl = new URL(`${import.meta.env.BASE_URL}blog/${entry.id}/`, baseUrl).href;
 const minutes = readingMinutes(entry.body);
+const cta = articleCtas[entry.id];
 
 const crumbs = [
   { label: 'Главная', href: '/' },
-  { label: 'Новости', href: '/news/' },
-  { label: title, href: `/news/${entry.id}/` },
+  { label: 'Блог', href: '/blog/' },
+  { label: title, href: `/blog/${entry.id}/` },
 ];
 
 const shareText = `${title} — ${site.brand}`;
@@ -107,6 +109,8 @@ const jsonLd = [
           <Content />
         </div>
 
+        {cta && <ArticleCta cta={cta} />}
+
         {
           relatedServices.length > 0 && (
             <nav class="article-related" aria-label="Услуги по теме статьи">
@@ -140,9 +144,9 @@ const jsonLd = [
             </div>
           </div>
 
-          <a class="btn btn--secondary btn--sm" href={`${import.meta.env.BASE_URL}news/`}>
+          <a class="btn btn--secondary btn--sm" href={`${import.meta.env.BASE_URL}blog/`}>
             <Icon name="arrow-right" size={17} />
-            Все новости
+            Все статьи
           </a>
         </div>
       </div>

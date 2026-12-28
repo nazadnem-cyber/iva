@@ -1,4 +1,5 @@
 ---
+import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 import CtaSection from '../components/CtaSection.astro';
@@ -8,7 +9,14 @@ import PageHero from '../components/PageHero.astro';
 import SectionHead from '../components/SectionHead.astro';
 import ServiceCard from '../components/ServiceCard.astro';
 import site from '../data/site.json';
-import { pluralServices, serviceTitle, servicesForAudience } from '../data/services';
+import {
+  PRICE_FOOTNOTE,
+  pluralServices,
+  serviceBySlug,
+  serviceTitle,
+  servicesForAudience,
+} from '../data/services';
+import { articlesByService } from '../data/relatedContent';
 import { breadcrumbSchema, faqSchema } from '../lib/schema';
 
 const baseUrl = Astro.site ?? Astro.url.origin;
@@ -17,11 +25,29 @@ const crumbs = [
   { label: 'Частным клиентам', href: '/private/' },
 ];
 
+// Цены берём из единого каталога services.ts, не дублируем вручную.
+const base = import.meta.env.BASE_URL;
+const privateServices = servicesForAudience('private');
+const visitService = serviceBySlug('home-computer-help');
+const visitPrice = visitService?.priceFrom ?? '';
+const minPriceService = [...privateServices].sort((a, b) => a.priceValue - b.priceValue)[0];
+const priceServices = [...privateServices].sort((a, b) => a.priceValue - b.priceValue);
+
+// Перелинковка: заметки блога, привязанные к услугам частных клиентов.
+const privateSlugs = new Set(privateServices.map((service) => service.slug));
+const relatedPostSlugs = new Set(
+  Object.entries(articlesByService)
+    .filter(([slug]) => privateSlugs.has(slug))
+    .flatMap(([, items]) => items.map((item) => item.slug)),
+);
+const relatedPosts = (await getCollection('news'))
+  .filter((post) => relatedPostSlugs.has(post.id))
+  .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf());
+
 const privateFaq = [
   {
     question: 'Сколько стоит выезд мастера?',
-    answer:
-      'Выезд и диагностика по Екатеринбургу — от 1 000 ₽. Если заказываете ремонт, стоимость диагностики учитывается в общей сумме. Точную цену называем до начала работ.',
+    answer: `Выезд и диагностика по Екатеринбургу — от ${visitPrice}. Если заказываете ремонт, стоимость диагностики учитывается в общей сумме. Точную цену называем до начала работ.`,
   },
   {
     question: 'Вы работаете в выходные и вечером?',
@@ -45,8 +71,6 @@ const privateFaq = [
   },
 ];
 
-const privateServices = servicesForAudience('private');
-
 const hubSchema = {
   '@context': 'https://schema.org',
   '@type': 'Service',
@@ -65,7 +89,8 @@ const hubSchema = {
     audienceType: 'Частные клиенты',
   },
   provider: {
-    '@type': 'ProfessionalService',
+    '@type': 'Organization',
+    '@id': `${new URL(import.meta.env.BASE_URL, String(baseUrl)).href.replace(/\/+$/, '')}#organization`,
     name: site.brand,
     telephone: site.phoneHref,
     email: site.email,
@@ -123,7 +148,7 @@ const steps = [
 const formats = [
   {
     title: 'Выезд по Екатеринбургу',
-    text: 'Компьютерная помощь, Wi-Fi и диагностика — на дому или в офисе. От 1 000 ₽ за выезд.',
+    text: `Компьютерная помощь, Wi-Fi и диагностика — на дому или в офисе. От ${visitPrice} за выезд.`,
     icon: 'home',
   },
   {
@@ -141,8 +166,10 @@ const formats = [
 
 <BaseLayout
   title="Компьютерная помощь и цифровые услуги частным клиентам в Екатеринбурге — IVA"
-  description="Выездной компьютерный мастер, настройка Wi-Fi, восстановление данных, сайт-визитка, логотип, мерч и кастомизация. Для частных клиентов в Екатеринбурге и по России."
+  description="Выездной компьютерный мастер, настройка Wi-Fi, восстановление данных, сайт-визитка, логотип, мерч и кастомизация для частных клиентов в Екатеринбурге."
   jsonLd={jsonLd}
+  urgent="always"
+  localBusiness
 >
   <PageHero
     eyebrow="Частным клиентам"
@@ -169,6 +196,11 @@ const formats = [
         Написать в Telegram
       </a>
     </div>
+
+    <a class="hero-price-link" href="#prices">
+      <Icon name="tag" size={16} />
+      Мини-прайс — от {minPriceService.priceFrom}
+    </a>
 
     <div slot="aside" class="hero-card">
       <p class="hero-card-label">Частным клиентам</p>
@@ -312,6 +344,59 @@ const formats = [
     </div>
   </section>
 
+  <section class="section section--surface prices-section" id="prices">
+    <div class="container">
+      <SectionHead
+        eyebrow="Мини-прайс"
+        title="Цены на услуги для частных клиентов"
+        text={`Порог входа по каждой услуге — от ${minPriceService.priceFrom}. Точную стоимость называем до начала работ: она зависит от задачи и объёма.`}
+      />
+
+      <div class="price-list" data-reveal>
+        {
+          priceServices.map((service) => (
+            <a class="price-row" href={`${base}services/${service.slug}/`}>
+              <span class="price-row-body">
+                <span class="price-row-title">{serviceTitle(service, 'private')}</span>
+                <span class="price-row-short">{service.short}</span>
+              </span>
+              <span class="price-row-value">от {service.priceFrom}</span>
+              <Icon name="arrow-right" size={16} />
+            </a>
+          ))
+        }
+      </div>
+
+      <p class="price-footnote">{PRICE_FOOTNOTE}.</p>
+    </div>
+  </section>
+
+  {
+    relatedPosts.length > 0 && (
+      <section class="section section--tight private-articles-section">
+        <div class="container">
+          <div class="articles-panel" data-reveal>
+            <div>
+              <p class="eyebrow eyebrow--it">Полезно знать</p>
+              <h2>Заметки для частных клиентов</h2>
+            </div>
+            <ul class="articles-list" role="list">
+              {relatedPosts.map((post) => (
+                <li>
+                  <a href={`${base}blog/${post.id}/`}>
+                    <Icon name="file-text" size={18} />
+                    <span>{post.data.title}</span>
+                    <Icon name="arrow-right" size={16} />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </section>
+    )
+  }
+
   <Faq
     items={privateFaq}
     eyebrow="Вопросы частных клиентов"
@@ -328,6 +413,25 @@ const formats = [
     flex-wrap: wrap;
     gap: 10px;
     margin-top: 8px;
+  }
+
+  .hero-price-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    justify-self: start;
+    min-height: 32px;
+    margin-top: -4px;
+    color: var(--it);
+    font-size: 0.84rem;
+    font-weight: 600;
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, var(--it) 35%, transparent);
+    text-underline-offset: 3px;
+  }
+
+  .hero-price-link:hover {
+    text-decoration-color: var(--it);
   }
 
   .visit-banner {
@@ -608,6 +712,143 @@ const formats = [
     line-height: 1.6;
   }
 
+  .price-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .price-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-xs);
+    transition:
+      transform 0.25s var(--ease),
+      border-color 0.25s var(--ease),
+      box-shadow 0.25s var(--ease);
+  }
+
+  .price-row:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in srgb, var(--it) 32%, var(--line));
+    box-shadow: var(--shadow-sm);
+  }
+
+  .price-row-body {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .price-row-title {
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+
+  .price-row-short {
+    color: var(--ink-soft);
+    font-size: 0.78rem;
+    line-height: 1.4;
+  }
+
+  .price-row-value {
+    color: var(--it);
+    font-family: var(--font-display);
+    font-size: 0.86rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    white-space: nowrap;
+  }
+
+  .price-row > :global(svg) {
+    color: var(--ink-soft);
+    transition: transform 0.25s var(--ease);
+  }
+
+  .price-row:hover > :global(svg) {
+    color: var(--it);
+    transform: translateX(3px);
+  }
+
+  .price-footnote {
+    margin-top: 16px;
+    color: var(--ink-soft);
+    font-size: 0.78rem;
+    line-height: 1.5;
+  }
+
+  .articles-panel {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px 28px;
+    padding: clamp(20px, 3vw, 28px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .articles-panel h2 {
+    margin-top: 2px;
+    font-size: clamp(1.25rem, 2vw, 1.6rem);
+  }
+
+  .articles-list {
+    display: grid;
+    gap: 6px;
+    flex: 1 1 320px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .articles-list a {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 9px 13px;
+    border: 1px solid color-mix(in srgb, var(--it) 22%, var(--line));
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--it-soft) 55%, var(--surface));
+    color: var(--ink);
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.4;
+    transition:
+      border-color 0.3s var(--ease),
+      color 0.3s var(--ease);
+  }
+
+  .articles-list a:hover {
+    border-color: color-mix(in srgb, var(--it) 55%, var(--line));
+    color: var(--it);
+  }
+
+  .articles-list :global(svg) {
+    flex: 0 0 auto;
+    color: var(--it);
+  }
+
+  .articles-list a :global(svg:last-child) {
+    margin-left: auto;
+    transition: transform 0.3s var(--ease);
+  }
+
+  .articles-list a:hover :global(svg:last-child) {
+    transform: translateX(3px);
+  }
+
   @media (max-width: 1024px) {
     .formats-grid {
       grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -629,6 +870,10 @@ const formats = [
     }
 
     .problem-list {
+      grid-template-columns: 1fr;
+    }
+
+    .price-list {
       grid-template-columns: 1fr;
     }
   }
@@ -662,6 +907,20 @@ const formats = [
     .process-num {
       width: 40px;
       height: 40px;
+    }
+  }
+
+  @media (max-width: 420px) {
+    .price-row {
+      grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .price-row > :global(svg) {
+      display: none;
+    }
+
+    .price-row-value {
+      font-size: 0.8rem;
     }
   }
 </style>

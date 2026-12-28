@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import CasesSlot from '../components/CasesSlot.astro';
 import CtaSection from '../components/CtaSection.astro';
 import DirectionCard from '../components/DirectionCard.astro';
 import Faq from '../components/Faq.astro';
@@ -12,10 +13,11 @@ import ServiceCard from '../components/ServiceCard.astro';
 import Steps from '../components/Steps.astro';
 import WhyUs from '../components/WhyUs.astro';
 import site from '../data/site.json';
-import { audiences, directions, pluralServices, servicesForAudience } from '../data/services';
+import { directions, pluralServices, servicesForAudience } from '../data/services';
 import { faq } from '../data/faq';
 import { faqSchema } from '../lib/schema';
 
+const base = import.meta.env.BASE_URL;
 const posts = (await getCollection('news'))
   .sort((a, b) => b.data.date.valueOf() - a.data.date.valueOf())
   .slice(0, 3);
@@ -26,8 +28,10 @@ const businessServices = servicesForAudience('business');
 
 <BaseLayout
   title="Компьютерная помощь, сайты и реклама — для бизнеса и частных клиентов | IVA"
-  description="Компьютерная помощь на дому и в офисе, настройка Wi-Fi, восстановление данных, сайты, реклама, соцсети и дизайн. Екатеринбург и Свердловская область — выезд, остальная Россия — удалённо. Ответ за 15 минут."
+  description="Компьютерная помощь на дому, Wi-Fi, восстановление данных, сайты, реклама, соцсети, дизайн. Екатеринбург и область — выезд, РФ — удалённо. Ответ за 15 минут."
   jsonLd={jsonLd}
+  urgent="if-private"
+  localBusiness
 >
   <section class="hero">
     <div class="hero-bg" aria-hidden="true">
@@ -48,18 +52,47 @@ const businessServices = servicesForAudience('business');
         </h1>
 
         <p class="hero-sub hero-anim">
-          Починим компьютер на дому, настроим Wi-Fi и восстановим данные. Сделаем сайт, настроим рекламу и соберём фирменный стиль для компании или эксперта. Одна команда — и для частных задач, и для бизнеса.
+          Починим компьютер на дому, настроим Wi-Fi и восстановим данные. Сделаем сайт, настроим рекламу и соберём фирменный стиль для компании или эксперта. Выберите, что ближе, — и сразу к делу.
         </p>
 
-        <div class="hero-actions hero-anim">
-          <a class="btn btn--primary" href="#lead">
-            Получить консультацию
-            <Icon name="arrow-right" size={19} />
+        <div class="hero-fork hero-anim" aria-label="Выберите, для кого нужна помощь">
+          <a class="fork-card fork-card--private" href={`${base}private/`}>
+            <span class="fork-icon"><Icon name="home" size={22} /></span>
+            <span class="fork-body">
+              <span class="fork-label">Для себя и дома</span>
+              <span class="fork-title">Компьютерная помощь на дому</span>
+              <span class="fork-text">Выезд сегодня по Екатеринбургу: ремонт, Wi-Fi, данные, настройка техники.</span>
+            </span>
+            <span class="fork-link">
+              Частным клиентам
+              <Icon name="arrow-right" size={17} />
+            </span>
           </a>
-          <a class="btn btn--secondary" href={site.telegramUrl} target="_blank" rel="noopener noreferrer">
-            <Icon name="telegram" size={19} />
+
+          <a class="fork-card fork-card--business" href={`${base}services/`}>
+            <span class="fork-icon"><Icon name="briefcase" size={22} /></span>
+            <span class="fork-body">
+              <span class="fork-label">Для бизнеса</span>
+              <span class="fork-title">Сайты, реклама, дизайн и ИТ</span>
+              <span class="fork-text">Каталог услуг для компаний, экспертов и самозанятых. Работаем по договору.</span>
+            </span>
+            <span class="fork-link">
+              Смотреть услуги
+              <Icon name="arrow-right" size={17} />
+            </span>
+          </a>
+        </div>
+
+        <div class="hero-direct hero-anim">
+          <a href={site.telegramUrl} target="_blank" rel="noopener noreferrer">
+            <Icon name="telegram" size={17} />
             Написать в Telegram
           </a>
+          <a href={site.whatsappUrl} target="_blank" rel="noopener noreferrer">
+            <Icon name="whatsapp" size={17} />
+            WhatsApp
+          </a>
+          <span><Icon name="clock" size={16} /> Ответ за {site.responseTime}</span>
         </div>
 
         <ul class="hero-trust hero-anim" role="list">
@@ -71,41 +104,6 @@ const businessServices = servicesForAudience('business');
 
       <div class="hero-visual hero-anim">
         <HeroArt />
-      </div>
-    </div>
-  </section>
-
-  <section class="section section--tight audience-section" aria-labelledby="audience-title">
-    <div class="container">
-      <div class="audience-head" data-reveal>
-        <p class="eyebrow eyebrow--design">С чего начать</p>
-        <h2 id="audience-title">Выберите, кто вы, — и мы покажем подходящие услуги</h2>
-      </div>
-
-      <div class="audience-grid">
-        {
-          audiences.map((audience, index) => (
-            <a
-              class:list={['audience-card', `audience-card--${audience.id}`]}
-              href={`${import.meta.env.BASE_URL}${audience.href.replace(/^\//, '')}`}
-              style={`--reveal-delay: ${index * 80}ms;`}
-              data-reveal
-            >
-              <span class="audience-icon">
-                <Icon name={audience.id === 'business' ? 'briefcase' : 'home'} size={24} />
-              </span>
-              <div class="audience-body">
-                <p class="audience-label">{audience.label}</p>
-                <h3>{audience.title}</h3>
-                <p>{audience.description}</p>
-              </div>
-              <span class="audience-cta">
-                Смотреть услуги
-                <Icon name="arrow-right" size={18} />
-              </span>
-            </a>
-          ))
-        }
       </div>
     </div>
   </section>
@@ -139,7 +137,7 @@ const businessServices = servicesForAudience('business');
 
       <div class="catalog-foot" data-reveal>
         <p>Не знаете, с чего начать? Опишите задачу — подскажем, что делать в первую очередь.</p>
-        <a class="btn btn--secondary btn--sm" href={`${import.meta.env.BASE_URL}services/`}>
+        <a class="btn btn--secondary btn--sm" href={`${base}services/`}>
           Все услуги подробно
           <Icon name="arrow-right" size={17} />
         </a>
@@ -160,7 +158,7 @@ const businessServices = servicesForAudience('business');
             и Свердловской области.
           </p>
         </div>
-        <a class="btn btn--secondary" href={`${import.meta.env.BASE_URL}private/`}>
+        <a class="btn btn--secondary" href={`${base}private/`}>
           Услуги для частных клиентов
           <Icon name="arrow-right" size={18} />
         </a>
@@ -172,15 +170,17 @@ const businessServices = servicesForAudience('business');
 
   <WhyUs />
 
+  <CasesSlot />
+
   <section class="section news-preview">
     <div class="container">
       <div class="news-head" data-reveal>
         <div>
-          <p class="eyebrow eyebrow--design">Новости и заметки</p>
+          <p class="eyebrow eyebrow--design">Блог и заметки</p>
           <h2>Полезное для тех, кто делает — руками и головой</h2>
         </div>
-        <a class="btn btn--secondary btn--sm" href={`${import.meta.env.BASE_URL}news/`}>
-          Все новости
+        <a class="btn btn--secondary btn--sm" href={`${base}blog/`}>
+          Все статьи
           <Icon name="arrow-right" size={17} />
         </a>
       </div>
@@ -308,11 +308,162 @@ const businessServices = servicesForAudience('business');
     line-height: 1.65;
   }
 
-  .hero-actions {
+  .hero-fork {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    width: 100%;
+    margin-bottom: 16px;
+  }
+
+  .fork-card {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-md);
+    background: var(--surface);
+    box-shadow: var(--shadow-xs);
+    text-decoration: none;
+    transition:
+      transform 0.35s var(--ease),
+      border-color 0.35s var(--ease),
+      box-shadow 0.35s var(--ease);
+  }
+
+  .fork-card:hover {
+    transform: translateY(-3px);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .fork-card--private {
+    background:
+      radial-gradient(260px 160px at 100% 0%, var(--design-soft), transparent 72%),
+      var(--surface);
+  }
+
+  .fork-card--private:hover {
+    border-color: color-mix(in srgb, var(--design) 36%, var(--line));
+  }
+
+  .fork-card--business {
+    background:
+      radial-gradient(260px 160px at 100% 0%, var(--it-soft), transparent 72%),
+      var(--surface);
+  }
+
+  .fork-card--business:hover {
+    border-color: color-mix(in srgb, var(--it) 36%, var(--line));
+  }
+
+  .fork-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.78);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .fork-card--private .fork-icon {
+    color: var(--design);
+  }
+
+  .fork-card--business .fork-icon {
+    color: var(--it);
+  }
+
+  .fork-body {
+    display: grid;
+    gap: 5px;
+  }
+
+  .fork-label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .fork-card--private .fork-label {
+    color: var(--design);
+  }
+
+  .fork-card--business .fork-label {
+    color: var(--it);
+  }
+
+  .fork-title {
+    font-family: var(--font-display);
+    font-size: 0.92rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
+  }
+
+  .fork-text {
+    color: var(--ink-soft);
+    font-size: 0.78rem;
+    line-height: 1.45;
+  }
+
+  .fork-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 7px;
+    margin-top: auto;
+    padding-top: 9px;
+    border-top: 1px solid rgba(231, 224, 210, 0.9);
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .fork-card--private .fork-link {
+    color: var(--design);
+  }
+
+  .fork-card--business .fork-link {
+    color: var(--it);
+  }
+
+  .fork-card:hover .fork-link svg {
+    transform: translateX(3px);
+  }
+
+  .fork-link svg {
+    transition: transform 0.3s var(--ease);
+  }
+
+  .hero-direct {
     display: flex;
     flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 26px;
+    align-items: center;
+    gap: 8px 18px;
+    margin-bottom: 22px;
+    color: var(--ink-soft);
+    font-size: 0.82rem;
+    font-weight: 500;
+  }
+
+  .hero-direct a,
+  .hero-direct span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 32px;
+  }
+
+  .hero-direct a {
+    color: var(--ink);
+  }
+
+  .hero-direct a:hover {
+    color: var(--it);
   }
 
   .hero-trust {
@@ -388,133 +539,6 @@ const businessServices = servicesForAudience('business');
 
   .news-grid {
     align-items: stretch;
-  }
-
-  .audience-head {
-    display: grid;
-    gap: 6px;
-    margin-bottom: clamp(22px, 3.4vw, 34px);
-  }
-
-  .audience-head h2 {
-    max-width: 28ch;
-  }
-
-  .audience-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 16px;
-  }
-
-  .audience-card {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 6px 16px;
-    padding: clamp(22px, 3vw, 30px);
-    border: 1px solid var(--line);
-    border-radius: var(--radius-lg);
-    background: var(--surface);
-    box-shadow: var(--shadow-xs);
-    text-decoration: none;
-    transition:
-      transform 0.35s var(--ease),
-      border-color 0.35s var(--ease),
-      box-shadow 0.35s var(--ease);
-  }
-
-  .audience-card:hover {
-    transform: translateY(-4px);
-    box-shadow: var(--shadow-sm);
-  }
-
-  .audience-card--business {
-    background:
-      radial-gradient(360px 220px at 100% 0%, var(--it-soft), transparent 72%),
-      var(--surface);
-  }
-
-  .audience-card--business:hover {
-    border-color: color-mix(in srgb, var(--it) 34%, var(--line));
-  }
-
-  .audience-card--private {
-    background:
-      radial-gradient(360px 220px at 100% 0%, var(--design-soft), transparent 72%),
-      var(--surface);
-  }
-
-  .audience-card--private:hover {
-    border-color: color-mix(in srgb, var(--design) 34%, var(--line));
-  }
-
-  .audience-icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 50px;
-    height: 50px;
-    border-radius: 14px;
-    background: rgba(255, 255, 255, 0.72);
-    box-shadow: var(--shadow-xs);
-  }
-
-  .audience-card--business .audience-icon {
-    color: var(--it);
-  }
-
-  .audience-card--private .audience-icon {
-    color: var(--design);
-  }
-
-  .audience-body {
-    display: grid;
-    gap: 7px;
-  }
-
-  .audience-label {
-    font-size: 0.72rem;
-    font-weight: 600;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-  }
-
-  .audience-card--business .audience-label {
-    color: var(--it);
-  }
-
-  .audience-card--private .audience-label {
-    color: var(--design);
-  }
-
-  .audience-body h3 {
-    font-size: clamp(1.15rem, 1.9vw, 1.4rem);
-    line-height: 1.25;
-  }
-
-  .audience-body p:not(.audience-label) {
-    color: var(--ink-soft);
-    font-size: 0.9rem;
-    line-height: 1.6;
-  }
-
-  .audience-cta {
-    grid-column: 1 / -1;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-    margin-top: 12px;
-    padding-top: 16px;
-    border-top: 1px solid rgba(231, 224, 210, 0.9);
-    font-size: 0.85rem;
-    font-weight: 600;
-  }
-
-  .audience-card--business .audience-cta {
-    color: var(--it);
-  }
-
-  .audience-card--private .audience-cta {
-    color: var(--design);
   }
 
   .private-link-panel {
@@ -611,10 +635,6 @@ const businessServices = servicesForAudience('business');
       max-width: 17ch;
     }
 
-    .audience-grid {
-      grid-template-columns: 1fr;
-    }
-
     .news-head {
       flex-direction: column;
       align-items: flex-start;
@@ -631,14 +651,8 @@ const businessServices = servicesForAudience('business');
       align-items: flex-start;
     }
 
-    .hero-actions {
-      display: grid;
-      width: 100%;
+    .hero-fork {
       grid-template-columns: 1fr;
-    }
-
-    .hero-actions .btn {
-      width: 100%;
     }
 
     .hero-trust {

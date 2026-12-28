@@ -123,7 +123,7 @@ const relatedArticles = articlesByService[service.slug] ?? [];
           <ul role="list">
             {relatedArticles.map((article) => (
               <li>
-                <a href={`${base}news/${article.slug}/`}>
+                <a href={`${base}blog/${article.slug}/`}>
                   <Icon name="file-text" size={15} />
                   {article.label}
                   <Icon name="arrow-right" size={15} />

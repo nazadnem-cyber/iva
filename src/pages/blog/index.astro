@@ -6,13 +6,12 @@ import CtaSection from '../../components/CtaSection.astro';
 import Icon from '../../components/Icon.astro';
 import NewsCard from '../../components/NewsCard.astro';
 import PageHero from '../../components/PageHero.astro';
-import site from '../../data/site.json';
 import { breadcrumbSchema, newsListSchema } from '../../lib/schema';
 
 const baseUrl = Astro.site ?? Astro.url.origin;
 const crumbs = [
   { label: 'Главная', href: '/' },
-  { label: 'Новости', href: '/news/' },
+  { label: 'Блог', href: '/blog/' },
 ];
 
 const posts = (await getCollection('news')).sort(
@@ -35,12 +34,12 @@ const jsonLd = [
 ---
 
 <BaseLayout
-  title="Новости и заметки IVA — об ИТ, маркетинге и дизайне для бизнеса"
-  description="Практические заметки об ИТ, маркетинге и дизайне для малого бизнеса: как не переплачивать, что проверить перед запуском и какие решения работают."
+  title="Блог IVA — практические заметки об ИТ, маркетинге и дизайне"
+  description="Заметки об ИТ, маркетинге и дизайне для малого бизнеса: как не переплачивать, что проверить перед запуском и какие решения работают."
   jsonLd={jsonLd}
 >
   <PageHero
-    eyebrow="Новости"
+    eyebrow="Блог"
     title="Заметки о том, что реально помогает бизнесу"
     text="Без дайджестов и новостей индустрии. Пишем о задачах, с которыми сталкиваемся сами: техника, трафик, бренд и деньги, которые на это уходят."
   >
@@ -57,10 +56,15 @@ const jsonLd = [
         <Icon name="refresh" size={17} />
         Обновляем регулярно
       </span>
+      <a class="hero-meta-item hero-meta-link" href={`${import.meta.env.BASE_URL}content-plan/`}>
+        <Icon name="calendar" size={17} />
+        Контент-план блога
+        <Icon name="arrow-right" size={15} />
+      </a>
     </div>
   </PageHero>
 
-  <section class="section section--tight news-section">
+  <section class="section section--tight blog-section">
     <div class="container">
       {
         posts.length === 0 ? (
@@ -74,24 +78,6 @@ const jsonLd = [
           </div>
         )
       }
-    </div>
-  </section>
-
-  <section class="section section--tight subscribe-section">
-    <div class="container">
-      <div class="subscribe-panel" data-reveal>
-        <div class="subscribe-icon">
-          <Icon name="send" size={24} />
-        </div>
-        <div class="subscribe-text">
-          <h2>Не хотите ждать следующую заметку?</h2>
-          <p>Напишите в Telegram — расскажем, что делать в вашей ситуации, без общих советов из интернета.</p>
-        </div>
-        <a class="btn btn--tg" href={site.telegramUrl} target="_blank" rel="noopener noreferrer">
-          <Icon name="telegram" size={19} />
-          Написать в Telegram
-        </a>
-      </div>
     </div>
   </section>
 

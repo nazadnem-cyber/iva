@@ -29,6 +29,7 @@ const cases = defineCollection({
       }),
     ).default([]),
     term: z.string().min(1),
+    order: z.number().optional(),
     gallery: z.array(z.string()).default([]),
     cover: z.string().optional(),
     testimonial: z

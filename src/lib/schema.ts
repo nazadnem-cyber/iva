@@ -46,12 +46,13 @@ function offerSchema(service: Service, url: string): Schema {
   };
 }
 
-export function professionalServiceSchema(baseUrl: URL | string): Schema {
+// Организация (бренд IVA) — базовая разметка для всех страниц.
+export function organizationSchema(baseUrl: URL | string): Schema {
   const root = siteRoot(baseUrl);
 
   return {
     '@context': 'https://schema.org',
-    '@type': 'ProfessionalService',
+    '@type': 'Organization',
     '@id': `${root}#organization`,
     name: site.brand,
     legalName: site.legalName,
@@ -63,9 +64,6 @@ export function professionalServiceSchema(baseUrl: URL | string): Schema {
     image: new URL(`${base}og.png`, String(baseUrl)).href,
     telephone: site.phoneHref,
     email: site.email,
-    priceRange: '₽₽',
-    currenciesAccepted: 'RUB',
-    paymentAccepted: 'Наличные, банковская карта, безналичный расчёт',
     founder: {
       '@type': 'Person',
       name: site.founder,
@@ -110,6 +108,39 @@ export function professionalServiceSchema(baseUrl: URL | string): Schema {
         areaServed: 'RU',
       },
     ],
+    sameAs: site.sameAs,
+  };
+}
+
+// Локальный бизнес — только на B2C-страницах (выездной мастер в Екатеринбурге).
+export function localBusinessSchema(baseUrl: URL | string): Schema {
+  const root = siteRoot(baseUrl);
+
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'LocalBusiness',
+    '@id': `${root}#localbusiness`,
+    name: `${site.brand} — компьютерная помощь на дому`,
+    description:
+      'Выездной компьютерный мастер в Екатеринбурге и Свердловской области: ремонт компьютеров и ноутбуков, настройка Wi-Fi и программ, восстановление данных.',
+    url: `${root}/`,
+    image: new URL(`${base}og.png`, String(baseUrl)).href,
+    logo: new URL(`${base}apple-touch-icon.png`, String(baseUrl)).href,
+    telephone: site.phoneHref,
+    email: site.email,
+    priceRange: '₽₽',
+    currenciesAccepted: 'RUB',
+    paymentAccepted: 'Наличные, банковская карта, безналичный расчёт',
+    address: {
+      '@type': 'PostalAddress',
+      addressCountry: 'RU',
+      addressRegion: site.regionName,
+      addressLocality: site.city,
+    },
+    areaServed: [
+      { '@type': 'City', name: site.city },
+      { '@type': 'AdministrativeArea', name: site.regionName },
+    ],
     openingHoursSpecification: [
       {
         '@type': 'OpeningHoursSpecification',
@@ -118,7 +149,13 @@ export function professionalServiceSchema(baseUrl: URL | string): Schema {
         closes: '23:00',
       },
     ],
-    sameAs: site.sameAs,
+    founder: {
+      '@type': 'Person',
+      name: site.founder,
+    },
+    parentOrganization: {
+      '@id': `${root}#organization`,
+    },
   };
 }
 
@@ -196,7 +233,7 @@ export function servicesSchema(baseUrl: URL | string, services: Service[]): Sche
           },
           areaServed: areaServed(),
           provider: {
-            '@type': 'ProfessionalService',
+            '@type': 'Organization',
             '@id': `${root}#organization`,
             name: site.brand,
             url: `${root}/`,
@@ -234,7 +271,7 @@ export function servicePageSchema(options: {
     },
     areaServed: areaServed(),
     provider: {
-      '@type': 'ProfessionalService',
+      '@type': 'Organization',
       '@id': `${root}#organization`,
       name: site.brand,
       url: `${root}/`,
@@ -254,7 +291,7 @@ export function articleSchema(options: {
   slug: string;
 }): Schema {
   const root = siteRoot(options.baseUrl);
-  const url = new URL(`${base}news/${options.slug}/`, String(options.baseUrl)).href;
+  const url = new URL(`${base}blog/${options.slug}/`, String(options.baseUrl)).href;
   const image = new URL(`${base}og.png`, String(options.baseUrl)).href;
 
   return {
@@ -305,10 +342,10 @@ export function newsListSchema(
   return {
     '@context': 'https://schema.org',
     '@type': 'Blog',
-    '@id': `${root}/news/#blog`,
+    '@id': `${root}/blog/#blog`,
     name: `Блог ${site.brand}`,
     description: 'Практические заметки об ИТ, маркетинге и дизайне для малого бизнеса.',
-    url: `${root}/news/`,
+    url: `${root}/blog/`,
     inLanguage: 'ru-RU',
     publisher: {
       '@id': `${root}#organization`,
@@ -317,7 +354,7 @@ export function newsListSchema(
       '@type': 'BlogPosting',
       headline: post.title,
       description: post.description,
-      url: `${root}/news/${post.slug}/`,
+      url: `${root}/blog/${post.slug}/`,
       datePublished: post.date.toISOString(),
       author: {
         '@type': 'Person',

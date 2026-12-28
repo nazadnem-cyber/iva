@@ -1,0 +1,887 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Breadcrumbs from '../components/Breadcrumbs.astro';
+import CtaSection from '../components/CtaSection.astro';
+import Faq from '../components/Faq.astro';
+import Icon from '../components/Icon.astro';
+import PageHero from '../components/PageHero.astro';
+import SectionHead from '../components/SectionHead.astro';
+import site from '../data/site.json';
+import {
+  DISCOUNT_LABEL,
+  DISCOUNT_TERMS,
+  HUMMINGBIRD_DISCOUNT_PERCENT,
+  PACKAGE_DISCOUNT_LABEL,
+  PACKAGE_DISCOUNT_PERCENT,
+  SUPPORT_PRICE_ON_REQUEST,
+  supportPackages,
+} from '../data/support';
+import { serviceBySlug, serviceTitle } from '../data/services';
+import { breadcrumbSchema, faqSchema } from '../lib/schema';
+
+const base = import.meta.env.BASE_URL;
+const baseUrl = Astro.site ?? Astro.url.origin;
+const crumbs = [
+  { label: 'Главная', href: '/' },
+  { label: 'Абонементы', href: '/support/' },
+];
+
+const pricedPackages = supportPackages.filter((pkg) => pkg.price !== null);
+const cheapestPackage = [...pricedPackages].sort((a, b) => (a.price ?? 0) - (b.price ?? 0))[0];
+const priceSummary = pricedPackages
+  .map((pkg) => `«${pkg.name}» — ${pkg.priceLabel}`)
+  .join(', ');
+
+const supportFaq = [
+  {
+    question: 'Какие абонементы есть?',
+    answer:
+      'Четыре готовых пакета: «Домашний» — для частных клиентов, «Офисный» — ИТ-поддержка офиса или магазина, «Комбинированный» — ИТ-поддержка вместе с рекламой и соцсетями, «Сборный» — конструктор из любых услуг каталога. Для нестандартного состава или объёма есть тариф «По запросу»: рассчитаем индивидуально.',
+  },
+  {
+    question: 'Сколько стоит абонемент?',
+    answer: `${priceSummary}. Цены взяты из открытого каталога услуг, скидка пакета ${PACKAGE_DISCOUNT_PERCENT}% уже учтена — в карточках видно, сколько услуги стоят по отдельности. Тариф «По запросу» рассчитывается индивидуально: зависит от состава, объёма и срочности.`,
+  },
+  {
+    question: `Как действует скидка ${DISCOUNT_LABEL}?`,
+    answer: `Скидка ${DISCOUNT_LABEL} действует ${DISCOUNT_TERMS} из каталога. Скидка пакета ${PACKAGE_DISCOUNT_PERCENT}% в абонементе и акция на чек между собой не суммируются: при расчёте применим вариант, который выгоднее. Скидка птички ${HUMMINGBIRD_DISCOUNT_PERCENT}% суммируется с любой из них. Условия фиксируем в переписке до старта работ.`,
+  },
+  {
+    question: 'Можно ли начать с разовой услуги?',
+    answer:
+      'Да. Если сомневаетесь, начните с одной задачи из каталога: посмотрим, как устроена работа, и решите, нужен ли абонемент. Честно скажем, если регулярная поддержка вам не нужна.',
+  },
+  {
+    question: 'Что оплачивается отдельно?',
+    answer:
+      'Рекламный бюджет, лицензии на программы, запчасти, расходники и тиражи. В пакетах «Домашний», «Офисный» и «Комбинированный» цена указана за месяц, в «Сборном» — за запуск, первый месяц рекламы уже включён.',
+  },
+  {
+    question: 'Работаете по договору и с какими документами?',
+    answer:
+      'Да, работаем как ИП: заключаем договор, фиксируем объём и сроки, выдаём чек. Для компаний доступны оплата по счёту и закрывающие документы. На выполненные работы действует гарантия 30 дней.',
+  },
+];
+
+const jsonLd = [breadcrumbSchema(baseUrl, crumbs), faqSchema(supportFaq)];
+
+const steps = [
+  {
+    icon: 'message',
+    title: 'Пишете в мессенджер',
+    text: 'Опишите, какая техника и что беспокоит или какой пакет приглянулся. Отвечаем в течение 15 минут в рабочее время.',
+  },
+  {
+    icon: 'file-text',
+    title: 'Согласуем состав и цену',
+    text: 'Подтверждаем состав пакета или собираем индивидуальный, фиксируем стоимость до начала работ — без скрытых доплат.',
+  },
+  {
+    icon: 'shield',
+    title: 'Работаем по договору',
+    text: 'Фиксируем объём и сроки, выдаём чек. На работы действует гарантия 30 дней.',
+  },
+];
+
+const packages = supportPackages.map((pkg) => ({
+  ...pkg,
+  serviceLinks: pkg.serviceSlugs.flatMap((slug) => {
+    const service = serviceBySlug(slug);
+    return service ? [{ slug: service.slug, title: serviceTitle(service, pkg.audience) }] : [];
+  }),
+}));
+---
+
+<BaseLayout
+  title="Абонементы IVA — поддержка техники, сайта и продвижения с ценой"
+  description="Абонементы IVA: «Домашний», «Офисный», «Комбинированный» и «Сборный». Цены из каталога со скидкой пакета 30%, договор и гарантия 30 дней."
+  jsonLd={jsonLd}
+>
+  <PageHero
+    eyebrow="Абонементы"
+    title="Техника и продвижение под присмотром — по абонементу"
+    text={`Четыре готовых пакета — «Домашний», «Офисный», «Комбинированный» и «Сборный» — плюс индивидуальный расчёт под ваш объём. Цены собраны из каталога услуг, скидка пакета ${PACKAGE_DISCOUNT_PERCENT}% уже внутри.`}
+    accent="it"
+  >
+    <Fragment slot="breadcrumbs">
+      <Breadcrumbs items={crumbs} />
+    </Fragment>
+
+    <div class="hero-actions">
+      <a class="btn btn--primary" href="#packages">
+        Выбрать пакет
+        <Icon name="arrow-right" size={19} />
+      </a>
+      <a class="btn btn--tg" href={site.telegramUrl} target="_blank" rel="noopener noreferrer">
+        <Icon name="telegram" size={19} />
+        Написать в Telegram
+      </a>
+    </div>
+
+    <div slot="aside" class="support-hero-card">
+      <p class="support-hero-label">Пакеты и цены</p>
+      <p class="support-hero-value">{cheapestPackage.priceLabel}</p>
+      <p class="support-hero-note">
+        Четыре пакета и индивидуальный расчёт. Скидка пакета {PACKAGE_DISCOUNT_PERCENT}% уже учтена,
+        точную смету фиксируем в договоре.
+      </p>
+      <ul class="support-hero-list" role="list">
+        <li><Icon name="clock" size={17} /> Ответ за {site.responseTime}</li>
+        <li><Icon name="file-text" size={17} /> Договор и чек</li>
+        <li><Icon name="shield" size={17} /> Гарантия 30 дней</li>
+        <li><Icon name="tag" size={17} /> Скидка {DISCOUNT_LABEL} на весь чек от 2 услуг</li>
+      </ul>
+    </div>
+  </PageHero>
+
+  <section class="section support-packages-section" id="packages">
+    <div class="container">
+      <SectionHead
+        eyebrow="Четыре пакета и индивидуальный расчёт"
+        title="Выберите формат под задачу и бюджет"
+        text={`В каждом пакете — конкретные задачи и прозрачная цена: показываем состав и сумму по отдельности, а скидка пакета ${PACKAGE_DISCOUNT_PERCENT}% уже учтена. Нужен другой объём — соберём индивидуально.`}
+      />
+
+      <div class="support-grid">
+        {
+          packages.map((pkg, index) => (
+            <article
+              class:list={['support-card', `support-card--${pkg.accent}`, { 'support-card--individual': pkg.isOnRequest }]}
+              id={pkg.hrefId}
+              style={`--reveal-delay: ${index * 70}ms;`}
+              data-reveal
+            >
+              <header class="support-card-head">
+                <span class="support-card-icon">
+                  <Icon name={pkg.icon} size={24} />
+                </span>
+                <div class="support-card-title">
+                  <p class="support-card-audience">{pkg.audienceLabel}</p>
+                  <h3>{pkg.isOnRequest ? pkg.name : `Абонемент «${pkg.name}»`}</h3>
+                </div>
+                {!pkg.isOnRequest && (
+                  <span class="support-card-save">{PACKAGE_DISCOUNT_LABEL}</span>
+                )}
+              </header>
+
+              <p class="support-card-tagline">{pkg.tagline}</p>
+
+              <div class="support-card-price">
+                {
+                  pkg.isOnRequest ? (
+                    <div class="support-price-main">
+                      <span>Стоимость</span>
+                      <strong>по запросу</strong>
+                    </div>
+                  ) : (
+                    <>
+                      <div class="support-price-main">
+                        <span>Цена пакета</span>
+                        <strong>{pkg.priceLabel}</strong>
+                      </div>
+                      <div class="support-price-old">
+                        <span>По отдельности</span>
+                        <s>{pkg.basePriceLabel}</s>
+                      </div>
+                    </>
+                  )
+                }
+              </div>
+
+              <ul class="support-card-list" role="list">
+                {pkg.includes.map((item) => (
+                  <li>
+                    <span class="support-check"><Icon name="check" size={14} /></span>
+                    <span>{item}</span>
+                  </li>
+                ))}
+              </ul>
+
+              {
+                pkg.priceItems.length > 0 && (
+                  <details class="support-card-calc">
+                    <summary>
+                      <span>Расчёт цены и скидка пакета {PACKAGE_DISCOUNT_LABEL}</span>
+                      <Icon name="chevron-right" size={16} />
+                    </summary>
+                    <ul class="support-calc-list" role="list">
+                      {pkg.priceItems.map((item) => (
+                        <li>
+                          <span>
+                            {item.quantity > 1 ? `${item.quantity} × ` : ''}
+                            <a href={`${base}services/${item.slug}/`}>{item.title}</a>
+                          </span>
+                          <span>{item.totalLabel}</span>
+                        </li>
+                      ))}
+                      <li class="support-calc-total">
+                        <span>По отдельности</span>
+                        <span>{pkg.basePriceLabel}</span>
+                      </li>
+                      <li class="support-calc-discount">
+                        <span>Скидка пакета {PACKAGE_DISCOUNT_LABEL}</span>
+                        <span>−{pkg.discountAmountLabel}</span>
+                      </li>
+                      <li class="support-calc-final">
+                        <span>Итого по пакету</span>
+                        <span>{pkg.priceLabel}</span>
+                      </li>
+                    </ul>
+                  </details>
+                )
+              }
+
+              {
+                pkg.serviceLinks.length > 0 && (
+                  <div class="support-card-services">
+                    <p class="support-card-services-label">Услуги пакета</p>
+                    <ul role="list">
+                      {pkg.serviceLinks.map((service) => (
+                        <li>
+                          <a href={`${base}services/${service.slug}/`}>
+                            {service.title}
+                            <Icon name="arrow-up-right" size={14} />
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )
+              }
+
+              <div class="support-card-actions">
+                <a class="btn btn--wa" href={pkg.waHref} target="_blank" rel="noopener noreferrer">
+                  <Icon name="whatsapp" size={19} />
+                  {pkg.isOnRequest ? 'Получить расчёт в WhatsApp' : `Обсудить «${pkg.name}» в WhatsApp`}
+                </a>
+                <a class="btn btn--tg" href={pkg.tgHref} target="_blank" rel="noopener noreferrer">
+                  <Icon name="telegram" size={19} />
+                  Написать в Telegram
+                </a>
+              </div>
+            </article>
+          ))
+        }
+      </div>
+
+      <div class="support-discount" data-reveal>
+        <span class="support-discount-badge">{DISCOUNT_LABEL}</span>
+        <div class="support-discount-copy">
+          <h3>{DISCOUNT_LABEL} на весь чек</h3>
+          <p>
+            При заказе двух и более услуг из каталога — скидка {DISCOUNT_LABEL} на весь чек.
+            Скидка пакета {PACKAGE_DISCOUNT_PERCENT}% в абонементах и акция на чек между собой не суммируются:
+            при расчёте применим вариант, который выгоднее. Скидка птички {HUMMINGBIRD_DISCOUNT_PERCENT}%
+            суммируется с остальными — сложим её с любым вариантом.
+          </p>
+        </div>
+        <a class="btn btn--secondary btn--sm" href={`${base}services/`}>
+          Все услуги
+          <Icon name="arrow-right" size={17} />
+        </a>
+      </div>
+
+      <p class="support-footnote">
+        <strong>{SUPPORT_PRICE_ON_REQUEST}</strong> — для тарифа «По запросу» и нестандартного объёма.
+        В пакетах цены взяты из открытого каталога услуг со скидкой пакета {PACKAGE_DISCOUNT_PERCENT}%.
+        Рекламный бюджет, лицензии, запчасти и тиражи оплачиваются отдельно и в стоимость пакетов не входят.
+      </p>
+    </div>
+  </section>
+
+  <section class="section section--surface support-steps-section">
+    <div class="container">
+      <SectionHead
+        eyebrow="Как это работает"
+        title="От сообщения до результата — три шага"
+        text="Никаких длинных тендеров и непонятных счетов. Сначала разбираемся в задаче, потом называем цену."
+      />
+
+      <div class="support-steps">
+        {
+          steps.map((step, index) => (
+            <article class="support-step" style={`--reveal-delay: ${index * 70}ms;`} data-reveal>
+              <span class="support-step-num">0{index + 1}</span>
+              <span class="support-step-icon"><Icon name={step.icon} size={22} /></span>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </article>
+          ))
+        }
+      </div>
+    </div>
+  </section>
+
+  <Faq
+    items={supportFaq}
+    eyebrow="Вопросы об абонементах"
+    title="Что спрашивают чаще всего"
+    text={`Если остались вопросы, напишите в Telegram — ответим в течение ${site.responseTime} в рабочее время.`}
+  />
+
+  <CtaSection />
+</BaseLayout>
+
+<style>
+  .hero-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .support-hero-card {
+    width: min(100%, 380px);
+    padding: clamp(20px, 2.6vw, 26px);
+    border: 1px solid color-mix(in srgb, var(--it) 16%, var(--line));
+    border-radius: var(--radius-lg);
+    background:
+      radial-gradient(320px 200px at 100% 0%, var(--it-soft), transparent 72%),
+      var(--surface);
+    box-shadow: var(--shadow);
+  }
+
+  .support-hero-label {
+    color: var(--it);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .support-hero-value {
+    margin-top: 4px;
+    font-family: var(--font-display);
+    font-size: clamp(1.45rem, 2.4vw, 1.8rem);
+    font-weight: 600;
+    letter-spacing: -0.03em;
+    line-height: 1.15;
+  }
+
+  .support-hero-note {
+    margin-top: 10px;
+    color: var(--ink-soft);
+    font-size: 0.86rem;
+    line-height: 1.55;
+  }
+
+  .support-hero-list {
+    display: grid;
+    gap: 8px;
+    margin: 16px 0 0;
+    padding: 14px 0 0;
+    border-top: 1px solid var(--line);
+    list-style: none;
+  }
+
+  .support-hero-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    color: var(--ink-soft);
+    font-size: 0.86rem;
+    line-height: 1.4;
+  }
+
+  .support-hero-list :global(svg) {
+    flex: 0 0 auto;
+    margin-top: 1px;
+    color: var(--it);
+  }
+
+  .support-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    align-items: start;
+  }
+
+  .support-card {
+    --sc-accent: var(--it);
+    --sc-soft: var(--it-soft);
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: clamp(20px, 3vw, 30px);
+    border: 1px solid color-mix(in srgb, var(--sc-accent) 22%, var(--line));
+    border-radius: var(--radius-xl);
+    background: var(--surface);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .support-card--design {
+    --sc-accent: var(--design);
+    --sc-soft: var(--design-soft);
+  }
+
+  .support-card--it {
+    --sc-accent: var(--it);
+    --sc-soft: var(--it-soft);
+  }
+
+  .support-card--marketing {
+    --sc-accent: var(--marketing);
+    --sc-soft: var(--marketing-soft);
+  }
+
+  .support-card--mixed {
+    --sc-accent: var(--design);
+    --sc-soft: var(--design-soft);
+  }
+
+  .support-card--custom {
+    --sc-accent: var(--it);
+    --sc-soft: var(--it-soft);
+  }
+
+  .support-card--individual {
+    grid-column: 1 / -1;
+    background:
+      radial-gradient(520px 240px at 100% 0%, var(--sc-soft), transparent 72%),
+      var(--surface);
+  }
+
+  .support-card-head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .support-card-title {
+    min-width: 0;
+  }
+
+  .support-card-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 50px;
+    width: 50px;
+    height: 50px;
+    border-radius: 14px;
+    background: var(--sc-soft);
+    color: var(--sc-accent);
+  }
+
+  .support-card-audience {
+    color: var(--ink-soft);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .support-card-head h3 {
+    margin-top: 2px;
+    font-size: clamp(1.2rem, 2vw, 1.5rem);
+  }
+
+  .support-card-save {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    margin-left: auto;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: var(--sc-accent);
+    color: #fff;
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  .support-card-tagline {
+    color: var(--ink-soft);
+    font-size: 0.94rem;
+    line-height: 1.55;
+  }
+
+  .support-card-price {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 18px;
+    padding: 12px 16px;
+    border: 1px dashed color-mix(in srgb, var(--sc-accent) 30%, var(--line));
+    border-radius: var(--radius);
+    background: color-mix(in srgb, var(--sc-soft) 55%, var(--surface));
+  }
+
+  .support-price-main {
+    display: grid;
+    gap: 2px;
+  }
+
+  .support-price-main span,
+  .support-price-old span {
+    color: var(--ink-soft);
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+  }
+
+  .support-price-main strong {
+    font-family: var(--font-display);
+    font-size: clamp(1.15rem, 2.1vw, 1.45rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+  }
+
+  .support-price-old {
+    display: grid;
+    gap: 2px;
+    justify-items: end;
+    text-align: right;
+  }
+
+  .support-price-old s {
+    color: var(--ink-soft);
+    font-size: 0.86rem;
+    text-decoration-thickness: 1px;
+  }
+
+  .support-card-list {
+    display: grid;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .support-card--individual .support-card-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 24px;
+  }
+
+  .support-card-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    color: var(--ink-soft);
+    font-size: 0.88rem;
+    line-height: 1.5;
+  }
+
+  .support-check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    margin-top: 1px;
+    border-radius: 50%;
+    background: var(--sc-soft);
+    color: var(--sc-accent);
+  }
+
+  .support-card-calc {
+    padding-top: 13px;
+    border-top: 1px solid var(--line);
+  }
+
+  .support-card-calc summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    min-height: 32px;
+    color: var(--sc-accent);
+    font-size: 0.82rem;
+    font-weight: 600;
+    line-height: 1.35;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .support-card-calc summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .support-card-calc summary :global(svg) {
+    flex: 0 0 auto;
+    transition: transform 0.25s var(--ease);
+  }
+
+  .support-card-calc[open] summary :global(svg) {
+    transform: rotate(90deg);
+  }
+
+  .support-calc-list {
+    display: grid;
+    gap: 7px;
+    margin: 10px 0 0;
+    padding: 0;
+    list-style: none;
+    color: var(--ink-soft);
+    font-size: 0.8rem;
+    line-height: 1.45;
+  }
+
+  .support-calc-list li {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 14px;
+  }
+
+  .support-calc-list li span:last-child {
+    flex: 0 0 auto;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  .support-calc-list a {
+    color: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .support-calc-list a:hover {
+    color: var(--sc-accent);
+  }
+
+  .support-calc-total,
+  .support-calc-discount {
+    padding-top: 7px;
+    border-top: 1px dashed var(--line);
+  }
+
+  .support-calc-discount span:last-child {
+    color: var(--marketing);
+    font-weight: 600;
+  }
+
+  .support-calc-final {
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+    color: var(--ink);
+    font-weight: 700;
+  }
+
+  .support-calc-final span:last-child {
+    color: var(--sc-accent);
+    font-family: var(--font-display);
+  }
+
+  .support-card-services {
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+  }
+
+  .support-card-services-label {
+    margin-bottom: 8px;
+    color: var(--ink-soft);
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .support-card-services ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .support-card-services a {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 32px;
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--ink);
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.3;
+    transition:
+      border-color 0.25s var(--ease),
+      color 0.25s var(--ease);
+  }
+
+  .support-card-services a:hover {
+    border-color: color-mix(in srgb, var(--sc-accent) 45%, var(--line));
+    color: var(--sc-accent);
+  }
+
+  .support-card-actions {
+    display: grid;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 4px;
+  }
+
+  .support-card--individual .support-card-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .support-card-actions .btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .support-discount {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px 22px;
+    margin-top: 22px;
+    padding: clamp(18px, 2.6vw, 26px);
+    border: 1px solid color-mix(in srgb, var(--marketing) 24%, var(--line));
+    border-radius: var(--radius-xl);
+    background:
+      radial-gradient(420px 220px at 100% 0%, var(--marketing-soft), transparent 72%),
+      var(--surface);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .support-discount-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    min-width: 76px;
+    padding: 10px 14px;
+    border-radius: 14px;
+    background: var(--marketing);
+    color: #fff;
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .support-discount-copy {
+    flex: 1 1 320px;
+    min-width: 0;
+  }
+
+  .support-discount-copy h3 {
+    font-size: clamp(1.1rem, 1.8vw, 1.35rem);
+  }
+
+  .support-discount-copy p {
+    margin-top: 4px;
+    color: var(--ink-soft);
+    font-size: 0.88rem;
+    line-height: 1.55;
+  }
+
+  .support-footnote {
+    margin-top: 14px;
+    color: var(--ink-soft);
+    font-size: 0.78rem;
+    line-height: 1.5;
+  }
+
+  .support-footnote strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+
+  .support-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
+  }
+
+  .support-step {
+    position: relative;
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-xs);
+  }
+
+  .support-step-num {
+    position: absolute;
+    top: 18px;
+    right: 20px;
+    color: color-mix(in srgb, var(--ink) 12%, transparent);
+    font-family: var(--font-display);
+    font-size: 1.7rem;
+    font-weight: 700;
+    line-height: 1;
+  }
+
+  .support-step-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    background: var(--it-soft);
+    color: var(--it);
+  }
+
+  .support-step h3 {
+    margin-top: 14px;
+    font-size: 1.02rem;
+  }
+
+  .support-step p {
+    margin-top: 6px;
+    color: var(--ink-soft);
+    font-size: 0.86rem;
+    line-height: 1.55;
+  }
+
+  @media (max-width: 900px) {
+    .support-grid,
+    .support-steps {
+      grid-template-columns: 1fr;
+    }
+
+    .support-card--individual {
+      grid-column: auto;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .support-card--individual .support-card-list,
+    .support-card--individual .support-card-actions {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 560px) {
+    .hero-actions {
+      display: grid;
+      grid-template-columns: 1fr;
+      width: 100%;
+    }
+
+    .hero-actions .btn {
+      width: 100%;
+      justify-content: center;
+    }
+
+    .support-card-save {
+      align-self: flex-start;
+    }
+
+    .support-price-old {
+      justify-items: start;
+      text-align: left;
+    }
+
+    .support-discount .btn {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+</style>

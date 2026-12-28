@@ -10,10 +10,14 @@
   "telegram": "@bodromore",
   "telegramHandle": "bodromore",
   "telegramUrl": "https://t.me/bodromore",
+  "telegramChannelUrl": "https://t.me/iva_production",
   "whatsapp": "+7 902 188-11-79",
   "whatsappUrl": "https://wa.me/79021881179",
   "schedule": "Заявки круглосуточно, ответ с 8:00 до 23:00",
   "responseTime": "15 минут",
+  "discountPercent": 20,
+  "packageDiscountPercent": 30,
+  "hummingbirdDiscountPercent": 10,
   "geography": "Екатеринбург и Свердловская область — выезд, остальная Россия — удалённо",
   "region": "Россия",
   "city": "Екатеринбург",
@@ -24,6 +28,7 @@
   "privacyUpdated": "26 декабря 2026",
   "sameAs": [
     "https://t.me/bodromore",
+    "https://t.me/iva_production",
     "https://wa.me/79021881179",
     "https://go.2gis.com/H5SEm"
   ]

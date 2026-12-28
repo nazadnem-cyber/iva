@@ -24,6 +24,7 @@ const {
 } = Astro.props;
 
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const isNotFound = /\/404(\.html)?\/?$/.test(Astro.url.pathname);
 const ogImage = new URL(image.startsWith('/') ? `${import.meta.env.BASE_URL}${image.slice(1)}` : image, Astro.site);
 const rssUrl = new URL(`${import.meta.env.BASE_URL}rss.xml`, Astro.site);
 const ogImageType = /\.jpe?g$/i.test(ogImage.pathname) ? 'image/jpeg' : 'image/png';
@@ -43,7 +44,7 @@ const robots = noindex
 <meta name="description" content={description} />
 <meta name="robots" content={robots} />
 <meta name="author" content={site.founder} />
-<link rel="canonical" href={canonical} />
+{!isNotFound && <link rel="canonical" href={canonical} />}
 {yandexVerification && <meta name="yandex-verification" content={yandexVerification} />}
 {googleVerification && <meta name="google-site-verification" content={googleVerification} />}
 <meta name="theme-color" content="#FAF7F1" />
@@ -64,7 +65,7 @@ const robots = noindex
 <meta property="og:locale" content="ru_RU" />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
-<meta property="og:url" content={canonical} />
+{!isNotFound && <meta property="og:url" content={canonical} />}
 <meta property="og:image" content={ogImage} />
 <meta property="og:image:secure_url" content={ogImage} />
 <meta property="og:image:type" content={ogImageType} />

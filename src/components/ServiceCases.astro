@@ -12,7 +12,11 @@ const { service, basePath } = Astro.props;
 const allCases = await getCollection('cases');
 const cases = allCases
   .filter((entry) => entry.data.service === service)
-  .sort((a, b) => (b.data.date?.valueOf() ?? 0) - (a.data.date?.valueOf() ?? 0));
+  .sort(
+    (a, b) =>
+      (a.data.order ?? 999) - (b.data.order ?? 999) ||
+      (b.data.date?.valueOf() ?? 0) - (a.data.date?.valueOf() ?? 0),
+  );
 ---
 
 {

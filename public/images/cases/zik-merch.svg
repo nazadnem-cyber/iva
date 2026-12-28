@@ -1,0 +1,156 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="675" viewBox="0 0 1200 675">
+  <defs>
+    <linearGradient id="bg1" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FAF7F1"/>
+      <stop offset="1" stop-color="#F2EDE4"/>
+    </linearGradient>
+    <linearGradient id="blueCard" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3B68FF"/>
+      <stop offset="1" stop-color="#1F45D8"/>
+    </linearGradient>
+    <linearGradient id="orangeGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FF8A3D"/>
+      <stop offset="1" stop-color="#FF5A2A"/>
+    </linearGradient>
+    <linearGradient id="metal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#F6F8FC"/>
+      <stop offset="1" stop-color="#B9C4DE"/>
+    </linearGradient>
+    <filter id="grain1" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+    <pattern id="dots1" width="26" height="26" patternUnits="userSpaceOnUse">
+      <circle cx="2" cy="2" r="1.6" fill="#1D2433" opacity="0.12"/>
+    </pattern>
+  </defs>
+
+  <rect width="1200" height="675" fill="url(#bg1)"/>
+  <rect x="0" y="0" width="1200" height="675" fill="url(#dots1)" opacity="0.55"/>
+  <circle cx="1030" cy="120" r="250" fill="#E9EEFF"/>
+  <circle cx="120" cy="620" r="260" fill="#FFF0EA"/>
+  <path d="M640 675 C 760 520 900 470 1200 450 L1200 675 Z" fill="#F1EBFF"/>
+
+  <!-- industrial background: power lines and pylon -->
+  <g fill="none" stroke="#1D2433" stroke-width="4" stroke-linecap="round" opacity="0.16">
+    <path d="M842 512 L920 150 L998 512"/>
+    <path d="M874 356 L966 356"/>
+    <path d="M860 426 L980 426"/>
+    <path d="M824 248 C 900 286 980 286 1060 248"/>
+    <path d="M790 292 C 890 332 1000 332 1090 292"/>
+    <path d="M900 150 L900 110"/>
+  </g>
+
+  <!-- transformer / substation -->
+  <g transform="translate(946 336)">
+    <rect x="26" y="22" width="164" height="190" rx="18" fill="#1D2433" opacity="0.12" transform="translate(10 12)"/>
+    <rect x="26" y="22" width="164" height="190" rx="18" fill="url(#orangeGrad)"/>
+    <rect x="46" y="56" width="124" height="122" rx="12" fill="#FAF7F1"/>
+    <g fill="#FF6B3D">
+      <rect x="58" y="70" width="14" height="94" rx="7"/>
+      <rect x="82" y="70" width="14" height="94" rx="7"/>
+      <rect x="106" y="70" width="14" height="94" rx="7"/>
+      <rect x="130" y="70" width="14" height="94" rx="7"/>
+      <rect x="150" y="70" width="10" height="94" rx="5"/>
+    </g>
+    <rect x="62" y="4" width="20" height="34" rx="8" fill="#F6F8FC" stroke="#1D2433" stroke-width="4"/>
+    <rect x="116" y="4" width="20" height="34" rx="8" fill="#F6F8FC" stroke="#1D2433" stroke-width="4"/>
+    <circle cx="72" cy="0" r="9" fill="#B6F04A" stroke="#1D2433" stroke-width="4"/>
+    <circle cx="126" cy="0" r="9" fill="#B6F04A" stroke="#1D2433" stroke-width="4"/>
+  </g>
+
+  <!-- lightning bolts -->
+  <path d="M748 126 L704 222 L752 222 L712 314 L804 196 L754 196 L790 126 Z" fill="#B6F04A" stroke="#1D2433" stroke-width="5" stroke-linejoin="round"/>
+  <path d="M1088 250 L1062 308 L1094 308 L1068 366 L1126 292 L1096 292 L1116 250 Z" fill="#2E5BFF" stroke="#1D2433" stroke-width="4" stroke-linejoin="round" opacity="0.9"/>
+
+  <!-- wall production calendar 2027 -->
+  <g transform="translate(92 142)">
+    <rect x="14" y="18" width="372" height="408" rx="30" fill="#1D2433" opacity="0.13"/>
+    <rect x="0" y="0" width="372" height="408" rx="30" fill="#FFFFFF" stroke="#1D2433" stroke-width="6"/>
+    <path d="M0 30 C 0 13 13 0 30 0 H342 C 359 0 372 13 372 30 V84 H0 Z" fill="url(#orangeGrad)"/>
+    <g fill="none" stroke="#1D2433" stroke-width="7" stroke-linecap="round">
+      <path d="M92 -10 V34"/>
+      <path d="M186 -10 V34"/>
+      <path d="M280 -10 V34"/>
+    </g>
+    <g fill="#FAF7F1">
+      <circle cx="92" cy="20" r="7"/>
+      <circle cx="186" cy="20" r="7"/>
+      <circle cx="280" cy="20" r="7"/>
+    </g>
+    <text x="30" y="300" font-family="Arial, 'Segoe UI', sans-serif" font-weight="900" font-size="116" fill="#1D2433" letter-spacing="-4">2027</text>
+    <path d="M34 326 H338" stroke="#1D2433" stroke-width="5" stroke-dasharray="10 12" opacity="0.35"/>
+    <g>
+      <!-- calendar grid -->
+      <g fill="#E9EEFF">
+        <rect x="34" y="348" width="34" height="18" rx="6"/>
+        <rect x="80" y="348" width="34" height="18" rx="6"/>
+        <rect x="126" y="348" width="34" height="18" rx="6"/>
+        <rect x="172" y="348" width="34" height="18" rx="6"/>
+        <rect x="218" y="348" width="34" height="18" rx="6"/>
+        <rect x="264" y="348" width="34" height="18" rx="6"/>
+        <rect x="306" y="348" width="32" height="18" rx="6"/>
+      </g>
+      <circle cx="302" cy="330" r="42" fill="#B6F04A" stroke="#1D2433" stroke-width="5"/>
+      <path d="M282 330 L296 344 L324 314" fill="none" stroke="#1D2433" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+  </g>
+
+  <!-- pocket calendar with multitool -->
+  <g transform="translate(520 168) rotate(-7 150 210)">
+    <rect x="14" y="18" width="300" height="410" rx="36" fill="#1D2433" opacity="0.14"/>
+    <rect x="0" y="0" width="300" height="410" rx="36" fill="url(#blueCard)" stroke="#1D2433" stroke-width="6"/>
+    <rect x="20" y="20" width="260" height="370" rx="24" fill="#FAF7F1"/>
+    <circle cx="150" cy="28" r="10" fill="#1D2433"/>
+    <rect x="42" y="58" width="216" height="74" rx="18" fill="#FFF0EA"/>
+    <text x="150" y="112" text-anchor="middle" font-family="Arial, 'Segoe UI', sans-serif" font-weight="900" font-size="58" fill="#1D2433" letter-spacing="-2">2027</text>
+    <g fill="#E9EEFF">
+      <circle cx="72" cy="176" r="14"/>
+      <circle cx="128" cy="176" r="14"/>
+      <circle cx="184" cy="176" r="14"/>
+      <circle cx="240" cy="176" r="14"/>
+      <circle cx="72" cy="228" r="14"/>
+      <circle cx="128" cy="228" r="14"/>
+      <circle cx="184" cy="228" r="14"/>
+      <circle cx="240" cy="228" r="14"/>
+      <circle cx="72" cy="280" r="14"/>
+      <circle cx="128" cy="280" r="14"/>
+      <circle cx="184" cy="280" r="14"/>
+      <circle cx="240" cy="280" r="14"/>
+      <circle cx="72" cy="332" r="14"/>
+      <circle cx="128" cy="332" r="14"/>
+      <circle cx="184" cy="332" r="14"/>
+      <circle cx="240" cy="332" r="14"/>
+    </g>
+    <circle cx="184" cy="228" r="20" fill="#FF6B3D"/>
+    <circle cx="128" cy="332" r="20" fill="#B6F04A"/>
+    <path d="M172 228 H196 M184 216 V240" stroke="#FFFFFF" stroke-width="5" stroke-linecap="round"/>
+  </g>
+
+  <!-- multitool -->
+  <g transform="translate(742 380) rotate(16)">
+    <rect x="12" y="14" width="222" height="82" rx="28" fill="#1D2433" opacity="0.16"/>
+    <rect x="0" y="0" width="222" height="82" rx="28" fill="url(#metal)" stroke="#1D2433" stroke-width="6"/>
+    <rect x="16" y="16" width="110" height="50" rx="18" fill="#1D2433"/>
+    <circle cx="50" cy="41" r="10" fill="#B6F04A"/>
+    <circle cx="88" cy="41" r="10" fill="#FF6B3D"/>
+    <path d="M150 26 L202 26 L214 41 L202 56 L150 56 Z" fill="#FAF7F1" stroke="#1D2433" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M166 41 H194" stroke="#1D2433" stroke-width="5" stroke-linecap="round"/>
+    <path d="M206 12 L236 2 L232 24 Z" fill="#B6F04A" stroke="#1D2433" stroke-width="5" stroke-linejoin="round"/>
+    <path d="M208 70 L238 82 L230 60 Z" fill="#FF6B3D" stroke="#1D2433" stroke-width="5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- brand pill -->
+  <g transform="translate(44 40)">
+    <rect x="0" y="0" width="112" height="44" rx="22" fill="#1D2433"/>
+    <circle cx="24" cy="22" r="9" fill="#B6F04A"/>
+    <text x="42" y="30" font-family="Arial, 'Segoe UI', sans-serif" font-weight="900" font-size="22" fill="#FAF7F1" letter-spacing="1">IVA</text>
+  </g>
+  <g transform="translate(1084 46)">
+    <circle cx="0" cy="14" r="9" fill="#2E5BFF"/>
+    <circle cx="26" cy="14" r="9" fill="#FF6B3D"/>
+    <circle cx="52" cy="14" r="9" fill="#B6F04A"/>
+  </g>
+
+  <rect width="1200" height="675" filter="url(#grain1)" opacity="0.10" style="mix-blend-mode:multiply"/>
+</svg>

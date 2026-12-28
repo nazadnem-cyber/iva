@@ -1,0 +1,2 @@
+/news /blog 301
+/news/* /blog/:splat 301
