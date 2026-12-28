@@ -86,11 +86,14 @@ export interface ArticleCta {
     items: string[];
   };
   actions: ArticleCtaAction[];
+  /** Для B2B-статей: показать форму экспресс-аудита сайта или Авито. */
+  expressAudit?: boolean;
 }
 
 // Контекстные CTA по слагам статей: услуга + быстрый способ связи.
 export const articleCtas: Record<string, ArticleCta> = {
   'smm-dlya-lokalnogo-biznesa': {
+    expressAudit: true,
     eyebrow: 'Лид-магнит · чек-лист по SMM',
     title: '7 вопросов, которые стоит задать до запуска соцсетей',
     text: 'Ответьте на них честно — и станет понятно, что чинить в первую очередь: предложение, контент или работу с обращениями. Если хотите, разберём ваши соцсети и подскажем следующий шаг.',
@@ -129,6 +132,7 @@ export const articleCtas: Record<string, ArticleCta> = {
     ],
   },
   'checklist-pered-zapuskom-sajta': {
+    expressAudit: true,
     eyebrow: 'Перед запуском сайта',
     title: 'Проверим сайт по чек-листу до того, как вести на него рекламу',
     text: 'Собираем сайт с формами, скоростью, мобильной версией, SEO-базой и аналитикой — и проверяем всё до запуска. Вилку стоимости называем после 15-минутного брифа.',
@@ -154,6 +158,7 @@ export const articleCtas: Record<string, ArticleCta> = {
     ],
   },
   'brend-nachinaetsya-ne-s-logotipa': {
+    expressAudit: true,
     eyebrow: 'Фирменный стиль',
     title: 'Сначала ответы на пять вопросов — потом логотип',
     text: 'Поможем сформулировать, что вы продаёте, кому и чем отличаетесь, а затем соберём знак, палитру и правила, по которым бренд будут узнавать.',
@@ -179,6 +184,7 @@ export const articleCtas: Record<string, ArticleCta> = {
     ],
   },
   'avito-ili-reklama': {
+    expressAudit: true,
     eyebrow: 'Канал под задачу',
     title: 'Не уверены, что выбрать: Авито или рекламу?',
     text: 'Разберём вашу задачу и честно скажем, какой канал быстрее даст первые заявки. Если нужны оба — покажем, как связать их в одну воронку и считать стоимость обращения.',

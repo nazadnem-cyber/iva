@@ -714,6 +714,11 @@ b {
     padding-bottom: calc(74px + env(safe-area-inset-bottom));
   }
 
+  /* На B2C-страницах нижнюю панель занимает виджет срочного вызова */
+  body.has-urgent .mobile-bar {
+    display: none;
+  }
+
   .grid--2,
   .grid--3,
   .grid--4 {

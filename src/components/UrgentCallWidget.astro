@@ -1,0 +1,314 @@
+---
+import site from '../data/site.json';
+import Icon from './Icon.astro';
+
+interface Props {
+  /** always — B2C-страница; if-private — общая страница, показываем только при заходе из B2C-контекста. */
+  mode: 'always' | 'if-private';
+}
+
+const { mode } = Astro.props;
+const waHref = `${site.whatsappUrl}?text=${encodeURIComponent('Здравствуйте! Нужен срочный выезд мастера на дом.')}`;
+---
+
+<div
+  class="urgent-widget"
+  data-urgent-widget
+  data-mode={mode}
+  data-show={mode === 'always' ? 'true' : 'false'}
+>
+  <!-- Мобильная нижняя панель: заменяет общую MobileBar на B2C-страницах -->
+  <div class="urgent-mobile" aria-label="Срочный вызов мастера">
+    <a class="urgent-mobile-main" href="#lead" data-urgent-lead>
+      <span class="urgent-mobile-icon"><Icon name="clock" size={18} /></span>
+      <span class="urgent-mobile-copy">
+        <strong>Вызвать мастера сегодня</strong>
+        <small>Выезд в течение 2 часов после согласования</small>
+      </span>
+    </a>
+    <a class="urgent-mobile-call" href={`tel:${site.phoneHref}`} aria-label={`Позвонить: ${site.phone}`}>
+      <Icon name="phone" size={20} />
+    </a>
+  </div>
+
+  <!-- Десктоп: плавающая кнопка слева внизу -->
+  <div class="urgent-desktop">
+    <div class="urgent-panel" data-urgent-panel data-open="false" aria-hidden="true" inert>
+      <p class="urgent-panel-title">Нужен мастер сегодня?</p>
+      <p class="urgent-panel-text">
+        Екатеринбург и Свердловская область. Выезд — в течение 2 часов после согласования.
+      </p>
+      <div class="urgent-panel-actions">
+        <a class="btn btn--primary btn--sm btn--block" href="#lead" data-urgent-lead>
+          <Icon name="calendar" size={17} />
+          Вызвать мастера
+        </a>
+        <a class="btn btn--secondary btn--sm btn--block" href={`tel:${site.phoneHref}`}>
+          <Icon name="phone" size={17} />
+          {site.phone}
+        </a>
+        <a class="btn btn--wa btn--sm btn--block" href={waHref} target="_blank" rel="noopener noreferrer">
+          <Icon name="whatsapp" size={17} />
+          Написать в WhatsApp
+        </a>
+      </div>
+    </div>
+
+    <button
+      class="urgent-toggle"
+      type="button"
+      data-urgent-toggle
+      aria-expanded="false"
+      aria-controls="urgent-panel"
+    >
+      <span class="urgent-toggle-icon"><Icon name="clock" size={20} /></span>
+      <span class="urgent-toggle-text">
+        <strong>Вызвать мастера</strong>
+        <small>сегодня · Екатеринбург</small>
+      </span>
+    </button>
+  </div>
+</div>
+
+<style>
+  .urgent-widget {
+    display: none;
+  }
+
+  .urgent-widget[data-show='true'] {
+    display: block;
+  }
+
+  /* Мобильная панель */
+  .urgent-mobile {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 1100;
+    display: none;
+    grid-template-columns: minmax(0, 1fr) 52px;
+    gap: 7px;
+    padding: 7px 10px calc(7px + env(safe-area-inset-bottom));
+    border-top: 1px solid rgba(231, 224, 210, 0.9);
+    background: rgba(255, 255, 255, 0.97);
+    box-shadow: 0 -10px 30px rgba(84, 62, 28, 0.08);
+  }
+
+  .urgent-mobile-main {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 48px;
+    min-width: 0;
+    padding: 6px 11px;
+    border-radius: 13px;
+    background: linear-gradient(135deg, #3a66ff 0%, #2e5bff 52%, #5b3dff 100%);
+    color: #fff;
+    box-shadow: 0 8px 18px rgba(46, 91, 255, 0.24);
+  }
+
+  .urgent-mobile-main:active,
+  .urgent-mobile-call:active {
+    transform: scale(0.97);
+  }
+
+  .urgent-mobile-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 32px;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .urgent-mobile-copy {
+    display: grid;
+    gap: 1px;
+    min-width: 0;
+    line-height: 1.2;
+  }
+
+  .urgent-mobile-copy strong {
+    font-size: 0.8rem;
+    font-weight: 700;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .urgent-mobile-copy small {
+    font-size: 0.64rem;
+    opacity: 0.85;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .urgent-mobile-call {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 48px;
+    border: 1px solid color-mix(in srgb, var(--it) 28%, var(--line));
+    border-radius: 13px;
+    background: var(--it-soft);
+    color: #1f43cc;
+  }
+
+  /* Десктоп */
+  .urgent-desktop {
+    position: fixed;
+    bottom: clamp(16px, 2.4vw, 28px);
+    left: clamp(16px, 2.4vw, 28px);
+    z-index: 950;
+    display: none;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .urgent-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 6px 16px 6px 8px;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 999px;
+    background: linear-gradient(135deg, #2e5bff 0%, #443fff 55%, #8b3dff 100%);
+    color: #fff;
+    box-shadow:
+      0 16px 38px rgba(46, 91, 255, 0.3),
+      0 6px 16px rgba(139, 61, 255, 0.2);
+    cursor: pointer;
+    transition:
+      transform 0.3s var(--ease),
+      box-shadow 0.3s var(--ease);
+  }
+
+  .urgent-toggle:hover {
+    transform: translateY(-2px);
+    box-shadow:
+      0 22px 46px rgba(46, 91, 255, 0.36),
+      0 8px 20px rgba(139, 61, 255, 0.24);
+  }
+
+  .urgent-toggle:active {
+    transform: scale(0.98);
+  }
+
+  .urgent-toggle-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.18);
+  }
+
+  .urgent-toggle-text {
+    display: grid;
+    gap: 1px;
+    text-align: left;
+    line-height: 1.15;
+  }
+
+  .urgent-toggle-text strong {
+    font-size: 0.86rem;
+    font-weight: 700;
+  }
+
+  .urgent-toggle-text small {
+    font-size: 0.68rem;
+    opacity: 0.82;
+  }
+
+  .urgent-panel {
+    width: min(300px, calc(100vw - 32px));
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-lg);
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(10px) scale(0.98);
+    transform-origin: bottom left;
+    transition:
+      opacity 0.3s var(--ease),
+      transform 0.3s var(--ease),
+      visibility 0.3s;
+  }
+
+  .urgent-panel[data-open='true'] {
+    opacity: 1;
+    visibility: visible;
+    transform: none;
+  }
+
+  .urgent-panel-title {
+    font-family: var(--font-display);
+    font-size: 1.04rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .urgent-panel-text {
+    margin: 8px 0 16px;
+    color: var(--ink-soft);
+    font-size: 0.86rem;
+    line-height: 1.5;
+  }
+
+  .urgent-panel-actions {
+    display: grid;
+    gap: 8px;
+  }
+
+  .urgent-panel-actions .btn {
+    justify-content: center;
+  }
+
+  @media (max-width: 760px) {
+    .urgent-mobile {
+      display: grid;
+    }
+
+    .urgent-desktop {
+      display: none;
+    }
+  }
+
+  @media (min-width: 761px) {
+    .urgent-desktop {
+      display: flex;
+    }
+  }
+
+  @media (max-width: 360px) {
+    .urgent-mobile {
+      grid-template-columns: minmax(0, 1fr) 48px;
+      padding-right: 8px;
+      padding-left: 8px;
+    }
+
+    .urgent-mobile-copy strong {
+      font-size: 0.74rem;
+    }
+
+    .urgent-mobile-copy small {
+      font-size: 0.6rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .urgent-toggle,
+    .urgent-panel {
+      transition: none;
+    }
+  }
+</style>

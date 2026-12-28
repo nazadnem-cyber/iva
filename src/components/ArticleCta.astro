@@ -1,6 +1,7 @@
 ---
 import type { ArticleCta, ArticleCtaAction } from '../data/relatedContent';
 import site from '../data/site.json';
+import ExpressAuditForm from './ExpressAuditForm.astro';
 import Icon from './Icon.astro';
 
 interface Props {
@@ -76,6 +77,18 @@ const actions = cta.actions.map((action) => ({
       ))
     }
   </div>
+
+  {
+    cta.expressAudit && (
+      <div class="article-cta-audit">
+        <ExpressAuditForm
+          compact
+          heading="Экспресс-аудит сайта или Авито за 10 минут"
+          text="Пришлите ссылку — посмотрим, что мешает заявкам, и напишем, что исправить в первую очередь."
+        />
+      </div>
+    )
+  }
 </section>
 
 <style>
@@ -183,6 +196,11 @@ const actions = cta.actions.map((action) => ({
     width: 100%;
     white-space: normal;
     text-align: left;
+  }
+
+  .article-cta-audit {
+    grid-column: 1 / -1;
+    min-width: 0;
   }
 
   @media (max-width: 760px) {

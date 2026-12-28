@@ -1,12 +1,15 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import B2BQuiz from '../components/B2BQuiz.astro';
 import Breadcrumbs from '../components/Breadcrumbs.astro';
 import BriefQuestions from '../components/BriefQuestions.astro';
 import ComparisonTable from '../components/ComparisonTable.astro';
 import CtaSection from '../components/CtaSection.astro';
+import ExpressAuditSection from '../components/ExpressAuditSection.astro';
 import Icon from '../components/Icon.astro';
 import PageHero from '../components/PageHero.astro';
 import ServiceCard from '../components/ServiceCard.astro';
+import site from '../data/site.json';
 import {
   audiences,
   directions,
@@ -58,8 +61,8 @@ const sharedCount = services.filter(
     </Fragment>
 
     <div class="hero-actions">
-      <a class="btn btn--primary" href={`${base}brief/`}>
-        Получить расчёт
+      <a class="btn btn--primary" href="#quiz">
+        Рассчитать за 3 минуты
         <Icon name="arrow-right" size={19} />
       </a>
       <a class="btn btn--secondary" href={`${base}private/`}>
@@ -176,9 +179,10 @@ const sharedCount = services.filter(
       <div class="pricing-panel" data-reveal>
         <div class="pricing-copy">
           <p class="eyebrow eyebrow--marketing">Стоимость</p>
-          <h2>Стоимость рассчитаем за 15 минут после короткого брифа</h2>
+          <h2>Ориентир по стоимости — за 3 минуты, точная смета — после брифа</h2>
           <p>
-            Цены «от» — порог входа по каждой услуге. Итоговую смету фиксируем после брифа, до старта работ.
+            Цены «от» — порог входа по каждой услуге. Ответьте на 4 вопроса в квизе ниже или пройдите подробный бриф —
+            итоговую смету фиксируем до старта работ.
           </p>
           <ul class="pricing-points" role="list">
             <li><Icon name="check" size={16} /> Фиксируем объём и сроки в смете</li>
@@ -187,25 +191,39 @@ const sharedCount = services.filter(
           </ul>
         </div>
         <div class="pricing-actions">
-          <a class="btn btn--primary" href={`${base}brief/`}>
-            Получить расчёт
+          <a class="btn btn--primary" href="#quiz">
+            Рассчитать за 3 минуты
             <Icon name="arrow-right" size={19} />
           </a>
-          <a class="btn btn--tg" href="https://t.me/bodromore" target="_blank" rel="noopener noreferrer">
+          <a class="btn btn--tg" href={site.telegramUrl} target="_blank" rel="noopener noreferrer">
             <Icon name="telegram" size={19} />
             Написать в Telegram
           </a>
-          <p>Ответим в течение 15 минут в рабочее время.</p>
+          <p>Ответим в течение {site.responseTime} в рабочее время.</p>
         </div>
       </div>
     </div>
   </section>
 
-  <section class="section section--surface brief-section">
+  <section class="section section--surface quiz-section" id="quiz">
     <div class="container">
-      <BriefQuestions />
+      <B2BQuiz />
+      <details class="brief-details">
+        <summary>
+          <span>
+            <strong>Подробный бриф на 15 минут</strong>
+            <small>Если удобнее ответить развёрнуто: 3 шага, черновик сохраняется автоматически</small>
+          </span>
+          <Icon name="chevron-down" size={20} />
+        </summary>
+        <div class="brief-details-body">
+          <BriefQuestions />
+        </div>
+      </details>
     </div>
   </section>
+
+  <ExpressAuditSection />
 
   <CtaSection />
 </BaseLayout>
@@ -520,8 +538,60 @@ const sharedCount = services.filter(
     text-align: center;
   }
 
-  .brief-section {
+  .quiz-section {
     padding-top: clamp(36px, 5vw, 56px);
+  }
+
+  .brief-details {
+    margin-top: 22px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+
+  .brief-details summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 62px;
+    padding: 14px 20px;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .brief-details summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .brief-details summary strong {
+    display: block;
+    color: var(--ink);
+    font-size: 0.94rem;
+    font-weight: 600;
+  }
+
+  .brief-details summary small {
+    display: block;
+    margin-top: 2px;
+    color: var(--ink-soft);
+    font-size: 0.8rem;
+    line-height: 1.4;
+  }
+
+  .brief-details summary > :global(svg) {
+    flex: 0 0 auto;
+    color: var(--ink-soft);
+    transition: transform 0.25s var(--ease);
+  }
+
+  .brief-details[open] summary > :global(svg) {
+    transform: rotate(180deg);
+  }
+
+  .brief-details-body {
+    padding: 0 14px 14px;
   }
 
   @media (max-width: 980px) {

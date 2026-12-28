@@ -1,0 +1,340 @@
+---
+import site from '../data/site.json';
+import Icon from './Icon.astro';
+
+interface Props {
+  heading?: string;
+  text?: string;
+  /** Компактный вариант для встраивания в CTA статей. */
+  compact?: boolean;
+  /** Якорь формы (если нужен переход по ссылке). */
+  id?: string;
+}
+
+const { heading, text, compact = false, id } = Astro.props;
+
+const base = import.meta.env.BASE_URL;
+const endpoint = (import.meta.env.PUBLIC_LEAD_ENDPOINT ?? 'https://api.ivaviva.ru').trim();
+const endpointFallback = (import.meta.env.PUBLIC_LEAD_ENDPOINT_FALLBACK ?? `${base}api/lead`).trim();
+const turnstileSitekey = (import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? '').trim();
+const uid = `audit-${Math.random().toString(36).slice(2, 8)}`;
+const fieldId = (name: string): string => `${uid}-${name}`;
+const serviceLabel = 'Экспресс-аудит сайта или Авито';
+---
+
+<form
+  id={id}
+  class:list={['express-form', { 'express-form--compact': compact }]}
+  data-lead-form
+  data-express-audit
+  data-endpoint={endpoint}
+  data-endpoint-fallback={endpointFallback}
+  data-telegram-url={site.telegramUrl}
+  data-email={site.email}
+  data-turnstile-sitekey={turnstileSitekey}
+  novalidate
+>
+  <input type="hidden" name="channel" value="any" />
+  <input type="hidden" name="serviceSlug" value="express-audit" />
+  <input type="hidden" name="serviceLabel" value={serviceLabel} />
+  <input type="hidden" name="segment" value="business" />
+
+  <div data-form-body>
+    {
+      (heading || text) && (
+        <div class="express-form-head">
+          {heading && <h3>{heading}</h3>}
+          {text && <p>{text}</p>}
+        </div>
+      )
+    }
+
+    <div class="express-fields">
+      <div class="field express-field--link">
+        <label for={fieldId('link')}>Ссылка на сайт или профиль Авито <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id={fieldId('link')}
+          type="text"
+          name="link"
+          inputmode="url"
+          autocomplete="url"
+          placeholder="https://ваш-сайт.ру или avito.ru/…"
+          maxlength="300"
+          required
+          aria-describedby={fieldId('link-error')}
+        />
+        <p class="field-hint">Можно без https:// — например, site.ru</p>
+        <p class="field-error" id={fieldId('link-error')} data-error-for="link" aria-live="polite"></p>
+      </div>
+
+      <div class="field">
+        <label for={fieldId('name')}>Имя <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id={fieldId('name')}
+          type="text"
+          name="name"
+          autocomplete="name"
+          placeholder="Как к вам обращаться"
+          maxlength="80"
+          required
+          aria-describedby={fieldId('name-error')}
+        />
+        <p class="field-error" id={fieldId('name-error')} data-error-for="name" aria-live="polite"></p>
+      </div>
+
+      <div class="field">
+        <label for={fieldId('contact')} data-contact-label>Контакт для ответа <span class="req" aria-hidden="true">*</span></label>
+        <input
+          id={fieldId('contact')}
+          type="text"
+          name="contact"
+          autocomplete="off"
+          placeholder="Телефон, email или @ник в Telegram"
+          maxlength="120"
+          required
+          data-contact-input
+          aria-describedby={fieldId('contact-error')}
+        />
+        <p class="field-hint" data-contact-hint>Напишем туда, где удобнее: в мессенджер, на почту или позвоним.</p>
+        <p class="field-error" id={fieldId('contact-error')} data-error-for="contact" aria-live="polite"></p>
+      </div>
+    </div>
+
+    <div class="consent-row">
+      <input id={fieldId('consent')} type="checkbox" name="consent" required aria-describedby={fieldId('consent-error')} />
+      <label for={fieldId('consent')}>
+        Даю согласие на обработку моих данных (имя, контакт и ссылку) для ответа на заявку: они до 90 дней хранятся в облачном резерве и передаются в Telegram и на почту в соответствии с <a href={`${base}privacy/`}>политикой обработки персональных данных</a>.
+      </label>
+    </div>
+    <p class="field-error" id={fieldId('consent-error')} data-error-for="consent" aria-live="polite"></p>
+
+    <div class="honeypot" aria-hidden="true">
+      <label for={fieldId('company')}>Компания</label>
+      <input id={fieldId('company')} type="text" name="company" tabindex="-1" autocomplete="off" />
+    </div>
+
+    <input type="hidden" name="ts" value="" />
+    <input type="hidden" name="page" value="" />
+    <input type="hidden" name="turnstileToken" value="" />
+
+    <div class="turnstile" data-turnstile hidden></div>
+
+    <div class="form-error" data-form-error hidden role="alert" tabindex="-1">
+      <p class="form-error-title"><Icon name="info" size={18} /> Заявка не ушла автоматически</p>
+      <p data-form-error-text>
+        Не будем делать вид, что всё отправилось. Данные сохранены в этой форме — выберите удобный способ
+        передать заявку, вводить заново не нужно.
+      </p>
+      <div class="form-panel-actions form-panel-actions--three">
+        <button class="btn btn--secondary btn--sm" type="button" data-copy-lead>
+          <Icon name="copy" size={17} /> Скопировать текст
+        </button>
+        <a class="btn btn--tg btn--sm" data-telegram-fallback href={site.telegramUrl} target="_blank" rel="noopener noreferrer">
+          <Icon name="telegram" size={17} /> Написать в Telegram
+        </a>
+        <a class="btn btn--secondary btn--sm" data-mailto-lead href={`mailto:${site.email}`}>
+          <Icon name="mail" size={17} /> Отправить письмом
+        </a>
+      </div>
+      <p class="form-error-hint">Если формы нет под рукой — просто напишите в Telegram, мы ответим в течение {site.responseTime}.</p>
+    </div>
+
+    <button class="btn btn--primary btn--block express-submit" type="submit" data-submit>
+      <span data-submit-label>{endpoint ? 'Запустить экспресс-аудит' : 'Написать нам напрямую'}</span>
+      <span class="spinner" aria-hidden="true"></span>
+      <Icon name={endpoint ? 'arrow-right' : 'send'} size={19} />
+    </button>
+
+    <p class="express-note">
+      <Icon name="lock" size={15} />
+      <span>Заявка до 90 дней хранится в защищённом хранилище Cloudflare (на случай сбоя доставки) и уходит в Telegram и на почту. Cookie для формы не нужны.</span>
+    </p>
+  </div>
+
+  <div class="form-panel form-success" data-form-success hidden tabindex="-1">
+    <span class="panel-icon panel-icon--ok"><Icon name="check" size={26} /></span>
+    <h3>Заявка на экспресс-аудит отправлена</h3>
+    <p data-form-success-text>Ответим в течение {site.responseTime} в рабочее время.</p>
+    <dl class="success-facts">
+      <div>
+        <dt>Что отправили</dt>
+        <dd data-success-composition>—</dd>
+      </div>
+      <div>
+        <dt>Куда доставлено</dt>
+        <dd data-success-delivery>—</dd>
+      </div>
+    </dl>
+    <div class="form-panel-actions">
+      <a class="btn btn--tg btn--sm" data-telegram-fallback href={site.telegramUrl} target="_blank" rel="noopener noreferrer">
+        <Icon name="telegram" size={17} /> Продублировать в Telegram
+      </a>
+      <a class="btn btn--wa btn--sm" href={site.whatsappUrl} target="_blank" rel="noopener noreferrer">
+        <Icon name="whatsapp" size={17} /> WhatsApp
+      </a>
+    </div>
+    <button class="panel-reset" type="button" data-form-reset>Отправить ещё одну заявку</button>
+  </div>
+
+  <div class="form-panel form-pending" data-form-pending hidden tabindex="-1">
+    <span class="panel-icon panel-icon--wait"><Icon name="clock" size={24} /></span>
+    <h3>Связь прервалась</h3>
+    <p>
+      Заявка, скорее всего, уже отправлена — подтверждение от сервера не дошло. Ответим в течение {site.responseTime}.
+      Если ответа нет, продублируйте её в Telegram: текст заявки уже готов.
+    </p>
+    <div class="form-panel-actions">
+      <a class="btn btn--tg btn--sm" data-telegram-fallback href={site.telegramUrl} target="_blank" rel="noopener noreferrer">
+        <Icon name="telegram" size={17} /> Telegram
+      </a>
+      <a class="btn btn--wa btn--sm" href={site.whatsappUrl} target="_blank" rel="noopener noreferrer">
+        <Icon name="whatsapp" size={17} /> WhatsApp
+      </a>
+    </div>
+    <button class="panel-reset" type="button" data-form-reset>Отправить ещё одну заявку</button>
+  </div>
+
+  <div class="form-panel form-direct" data-form-direct hidden tabindex="-1">
+    <span class="panel-icon panel-icon--send"><Icon name="send" size={24} /></span>
+    <h3>Напишите нам напрямую</h3>
+    <p>Онлайн-форма временно недоступна, но мы на связи. Telegram или WhatsApp — ответим в течение {site.responseTime}.</p>
+    <div class="form-panel-actions">
+      <a class="btn btn--tg btn--sm" href={site.telegramUrl} target="_blank" rel="noopener noreferrer">
+        <Icon name="telegram" size={17} /> Telegram
+      </a>
+      <a class="btn btn--wa btn--sm" href={site.whatsappUrl} target="_blank" rel="noopener noreferrer">
+        <Icon name="whatsapp" size={17} /> WhatsApp
+      </a>
+    </div>
+    <button class="panel-reset" type="button" data-form-reset>Вернуться к форме</button>
+  </div>
+</form>
+
+<style>
+  .express-form {
+    position: relative;
+    padding: clamp(20px, 2.8vw, 28px);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow);
+  }
+
+  .express-form--compact {
+    padding: clamp(16px, 2.2vw, 22px);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .express-form-head {
+    margin-bottom: 16px;
+  }
+
+  .express-form-head h3 {
+    font-family: var(--font-display);
+    font-size: clamp(1.1rem, 1.7vw, 1.3rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+  }
+
+  .express-form-head p {
+    margin-top: 6px;
+    color: var(--ink-soft);
+    font-size: 0.85rem;
+    line-height: 1.5;
+  }
+
+  .express-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 14px;
+  }
+
+  .express-field--link {
+    grid-column: 1 / -1;
+  }
+
+  .express-submit {
+    margin-top: 4px;
+  }
+
+  .express-submit .spinner {
+    display: none;
+    width: 18px;
+    height: 18px;
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: iva-audit-spin 0.7s linear infinite;
+  }
+
+  .express-form[data-state='loading'] .express-submit .spinner {
+    display: inline-block;
+  }
+
+  .express-form[data-state='loading'] .express-submit :global(svg) {
+    display: none;
+  }
+
+  .express-form[data-state='loading'] .express-submit {
+    cursor: wait;
+  }
+
+  .express-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 7px;
+    margin-top: 12px;
+    color: var(--ink-soft);
+    font-size: 0.72rem;
+    line-height: 1.45;
+  }
+
+  .express-note :global(svg) {
+    flex: 0 0 auto;
+    margin-top: 1px;
+  }
+
+  .form-error-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--err);
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+
+  .form-error > p:not(.form-error-title) {
+    color: var(--ink-soft);
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+
+  .turnstile {
+    margin: 2px 0 12px;
+    min-height: 65px;
+  }
+
+  :global(.consent-row input[aria-invalid='true']) {
+    outline: 2px solid rgba(229, 72, 77, 0.55);
+    outline-offset: 2px;
+  }
+
+  @keyframes iva-audit-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (max-width: 640px) {
+    .express-fields {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .express-submit .spinner {
+      animation: none;
+    }
+  }
+</style>

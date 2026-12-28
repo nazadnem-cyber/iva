@@ -1,0 +1,99 @@
+---
+import site from '../data/site.json';
+import Icon from './Icon.astro';
+
+// TODO(owner): указать ссылку на Telegram-канал в src/data/site.json → telegramChannelUrl.
+// Пока ссылка не задана, блок ведёт в личный Telegram — адрес канала не выдумываем.
+const channelUrl = (site.telegramChannelUrl ?? '').trim();
+const hasChannel = Boolean(channelUrl);
+const href = hasChannel ? channelUrl : site.telegramUrl;
+---
+
+<section class="tg-subscribe-section" aria-label="Telegram IVA">
+  <div class="container">
+    <div class="tg-subscribe" data-reveal>
+      <span class="tg-subscribe-icon"><Icon name="telegram" size={24} /></span>
+      <div class="tg-subscribe-copy">
+        <p class="tg-subscribe-eyebrow">Telegram</p>
+        <h2>{hasChannel ? 'Анонсы и разборы — в Telegram-канале IVA' : 'Новые заметки и разборы — в Telegram'}</h2>
+        <p>
+          {
+            hasChannel
+              ? 'Пишем там, когда выходит новая заметка, и разбираем вопросы из практики. Подписывайтесь, чтобы не искать статьи заново.'
+              : 'Канал IVA ещё не открыт — ссылка появится позже. Пока пишите в личку: расскажем, что делать в вашей ситуации, без общих советов из интернета.'
+          }
+        </p>
+      </div>
+      <a class="btn btn--tg" href={href} target="_blank" rel="noopener noreferrer">
+        <Icon name="telegram" size={19} />
+        {hasChannel ? 'Подписаться на канал' : 'Написать в Telegram'}
+      </a>
+    </div>
+  </div>
+</section>
+
+<style>
+  .tg-subscribe-section {
+    padding-block: clamp(28px, 4vw, 44px);
+  }
+
+  .tg-subscribe {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 18px 24px;
+    padding: clamp(20px, 3vw, 30px);
+    border: 1px solid color-mix(in srgb, #0d6ea8 20%, var(--line));
+    border-radius: var(--radius-lg);
+    background:
+      radial-gradient(420px 220px at 100% 0%, rgba(13, 110, 168, 0.1), transparent 72%),
+      var(--surface);
+    box-shadow: var(--shadow-sm);
+  }
+
+  .tg-subscribe-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 52px;
+    width: 52px;
+    height: 52px;
+    border-radius: 15px;
+    background: #0d6ea8;
+    color: #fff;
+  }
+
+  .tg-subscribe-copy {
+    flex: 1 1 320px;
+    min-width: 0;
+  }
+
+  .tg-subscribe-eyebrow {
+    margin-bottom: 4px;
+    color: #0d6ea8;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+
+  .tg-subscribe-copy h2 {
+    margin-bottom: 6px;
+    font-size: clamp(1.15rem, 2vw, 1.45rem);
+    line-height: 1.25;
+  }
+
+  .tg-subscribe-copy p:not(.tg-subscribe-eyebrow) {
+    max-width: 62ch;
+    color: var(--ink-soft);
+    font-size: 0.88rem;
+    line-height: 1.55;
+  }
+
+  @media (max-width: 640px) {
+    .tg-subscribe .btn {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+</style>

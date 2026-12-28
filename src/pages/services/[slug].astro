@@ -1,7 +1,9 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import B2BQuiz from '../../components/B2BQuiz.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import BriefQuestions from '../../components/BriefQuestions.astro';
+import ExpressAuditSection from '../../components/ExpressAuditSection.astro';
 import ComparisonTable from '../../components/ComparisonTable.astro';
 import CtaSection from '../../components/CtaSection.astro';
 import Faq from '../../components/Faq.astro';
@@ -66,6 +68,15 @@ const formats: Record<string, string> = {
 
 const format = formats[service.direction] ?? 'Удалённо по России';
 
+// Виджет срочного вызова — только на B2C: у частных услуг всегда,
+// у общих — если посетитель пришёл из раздела «Частным клиентам».
+const isBusinessService = service.segment === 'business';
+const urgent: 'always' | 'if-private' | undefined = service.segments.includes('private')
+  ? service.segments.includes('business')
+    ? 'if-private'
+    : 'always'
+  : undefined;
+
 const trust = [
   { icon: 'file-text', text: 'Работаем по договору' },
   { icon: 'shield', text: 'Гарантия 30 дней' },
@@ -74,7 +85,7 @@ const trust = [
 ];
 ---
 
-<BaseLayout title={content.seoTitle} description={content.seoDescription} jsonLd={jsonLd}>
+<BaseLayout title={content.seoTitle} description={content.seoDescription} jsonLd={jsonLd} urgent={urgent}>
   <PageHero
     eyebrow={`${direction.label} · ${audienceLabel(service)}`}
     title={content.h1}
@@ -86,8 +97,11 @@ const trust = [
     </Fragment>
 
     <div class="hero-actions">
-      <a class="btn btn--primary" href={`${base}brief/?service=${service.slug}`}>
-        Получить расчёт
+      <a
+        class="btn btn--primary"
+        href={isBusinessService ? '#quiz' : `${base}brief/?service=${service.slug}`}
+      >
+        {isBusinessService ? 'Рассчитать за 3 минуты' : 'Получить расчёт'}
         <Icon name="arrow-right" size={19} />
       </a>
       <a class="btn btn--secondary" href={`${base}contacts/?service=${service.slug}#lead`}>
@@ -127,8 +141,11 @@ const trust = [
         )}
       </dl>
 
-      <a class="btn btn--primary btn--block btn--sm" href={`${base}brief/?service=${service.slug}`}>
-        Получить расчёт
+      <a
+        class="btn btn--primary btn--block btn--sm"
+        href={isBusinessService ? '#quiz' : `${base}brief/?service=${service.slug}`}
+      >
+        {isBusinessService ? 'Рассчитать за 3 минуты' : 'Получить расчёт'}
         <Icon name="arrow-right" size={17} />
       </a>
     </div>
@@ -361,11 +378,36 @@ const trust = [
       )
     }
 
-    <section class="section section--surface brief-section">
-      <div class="container">
-        <BriefQuestions variant="compact" />
-      </div>
-    </section>
+    {
+      isBusinessService ? (
+        <>
+          <section class="section section--surface quiz-section" id="quiz">
+            <div class="container">
+              <B2BQuiz />
+              <details class="brief-details">
+                <summary>
+                  <span>
+                    <strong>Подробный бриф на 15 минут</strong>
+                    <small>Если удобнее ответить развёрнуто: 3 шага, черновик сохраняется автоматически</small>
+                  </span>
+                  <Icon name="chevron-down" size={20} />
+                </summary>
+                <div class="brief-details-body">
+                  <BriefQuestions variant="compact" />
+                </div>
+              </details>
+            </div>
+          </section>
+          <ExpressAuditSection />
+        </>
+      ) : (
+        <section class="section section--surface brief-section">
+          <div class="container">
+            <BriefQuestions variant="compact" />
+          </div>
+        </section>
+      )
+    }
 
     <section class="section section--tight related-section">
       <div class="container">
@@ -937,6 +979,62 @@ const trust = [
 
   .articles-list a:hover :global(svg:last-child) {
     transform: translateX(3px);
+  }
+
+  .quiz-section {
+    padding-top: clamp(36px, 5vw, 56px);
+  }
+
+  .brief-details {
+    margin-top: 22px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+  }
+
+  .brief-details summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    min-height: 62px;
+    padding: 14px 20px;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .brief-details summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .brief-details summary strong {
+    display: block;
+    color: var(--ink);
+    font-size: 0.94rem;
+    font-weight: 600;
+  }
+
+  .brief-details summary small {
+    display: block;
+    margin-top: 2px;
+    color: var(--ink-soft);
+    font-size: 0.8rem;
+    line-height: 1.4;
+  }
+
+  .brief-details summary > :global(svg) {
+    flex: 0 0 auto;
+    color: var(--ink-soft);
+    transition: transform 0.25s var(--ease);
+  }
+
+  .brief-details[open] summary > :global(svg) {
+    transform: rotate(180deg);
+  }
+
+  .brief-details-body {
+    padding: 0 14px 14px;
   }
 
   @media (max-width: 1024px) {

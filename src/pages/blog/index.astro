@@ -6,7 +6,6 @@ import CtaSection from '../../components/CtaSection.astro';
 import Icon from '../../components/Icon.astro';
 import NewsCard from '../../components/NewsCard.astro';
 import PageHero from '../../components/PageHero.astro';
-import site from '../../data/site.json';
 import { breadcrumbSchema, newsListSchema } from '../../lib/schema';
 
 const baseUrl = Astro.site ?? Astro.url.origin;
@@ -74,24 +73,6 @@ const jsonLd = [
           </div>
         )
       }
-    </div>
-  </section>
-
-  <section class="section section--tight subscribe-section">
-    <div class="container">
-      <div class="subscribe-panel" data-reveal>
-        <div class="subscribe-icon">
-          <Icon name="send" size={24} />
-        </div>
-        <div class="subscribe-text">
-          <h2>Не хотите ждать следующую заметку?</h2>
-          <p>Напишите в Telegram — расскажем, что делать в вашей ситуации, без общих советов из интернета.</p>
-        </div>
-        <a class="btn btn--tg" href={site.telegramUrl} target="_blank" rel="noopener noreferrer">
-          <Icon name="telegram" size={19} />
-          Написать в Telegram
-        </a>
-      </div>
     </div>
   </section>
 
