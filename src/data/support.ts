@@ -4,7 +4,8 @@ import { serviceBySlug, serviceTitle, type AudienceFilter, type AudienceId } fro
 
 // Единые конфиг-параметры из src/data/site.json:
 // discountPercent — скидка на весь чек при заказе двух и более услуг,
-// packageDiscountPercent — скидка пакета внутри абонемента.
+// packageDiscountPercent — скидка пакета внутри абонемента,
+// hummingbirdDiscountPercent — скидка за пойманную птичку (суммируется с остальными).
 function readPercent(value: unknown, fallback: number): number {
   const parsed = Number(value);
   return Number.isFinite(parsed) && parsed > 0 && parsed < 100 ? parsed : fallback;
@@ -16,6 +17,9 @@ export const DISCOUNT_TERMS = 'на весь чек при заказе двух
 
 export const PACKAGE_DISCOUNT_PERCENT = readPercent(site.packageDiscountPercent, 30);
 export const PACKAGE_DISCOUNT_LABEL = `−${PACKAGE_DISCOUNT_PERCENT}%`;
+
+export const HUMMINGBIRD_DISCOUNT_PERCENT = readPercent(site.hummingbirdDiscountPercent, 10);
+export const HUMMINGBIRD_DISCOUNT_LABEL = `−${HUMMINGBIRD_DISCOUNT_PERCENT}%`;
 
 export const SUPPORT_PRICE_ON_REQUEST = 'Стоимость — по запросу';
 

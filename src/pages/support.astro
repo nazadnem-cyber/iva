@@ -10,6 +10,7 @@ import site from '../data/site.json';
 import {
   DISCOUNT_LABEL,
   DISCOUNT_TERMS,
+  HUMMINGBIRD_DISCOUNT_PERCENT,
   PACKAGE_DISCOUNT_LABEL,
   PACKAGE_DISCOUNT_PERCENT,
   SUPPORT_PRICE_ON_REQUEST,
@@ -43,7 +44,7 @@ const supportFaq = [
   },
   {
     question: `Как действует скидка ${DISCOUNT_LABEL}?`,
-    answer: `Скидка ${DISCOUNT_LABEL} действует ${DISCOUNT_TERMS} из каталога. Скидка пакета ${PACKAGE_DISCOUNT_PERCENT}% в абонементе и акция на чек не суммируются: при расчёте применим вариант, который выгоднее. Условия фиксируем в переписке до старта работ.`,
+    answer: `Скидка ${DISCOUNT_LABEL} действует ${DISCOUNT_TERMS} из каталога. Скидка пакета ${PACKAGE_DISCOUNT_PERCENT}% в абонементе и акция на чек между собой не суммируются: при расчёте применим вариант, который выгоднее. Скидка птички ${HUMMINGBIRD_DISCOUNT_PERCENT}% суммируется с любой из них. Условия фиксируем в переписке до старта работ.`,
   },
   {
     question: 'Можно ли начать с разовой услуги?',
@@ -269,8 +270,9 @@ const packages = supportPackages.map((pkg) => ({
           <h3>{DISCOUNT_LABEL} на весь чек</h3>
           <p>
             При заказе двух и более услуг из каталога — скидка {DISCOUNT_LABEL} на весь чек.
-            Скидка пакета {PACKAGE_DISCOUNT_PERCENT}% в абонементах и акция на чек не суммируются:
-            при расчёте применим вариант, который выгоднее.
+            Скидка пакета {PACKAGE_DISCOUNT_PERCENT}% в абонементах и акция на чек между собой не суммируются:
+            при расчёте применим вариант, который выгоднее. Скидка птички {HUMMINGBIRD_DISCOUNT_PERCENT}%
+            суммируется с остальными — сложим её с любым вариантом.
           </p>
         </div>
         <a class="btn btn--secondary btn--sm" href={`${base}services/`}>
