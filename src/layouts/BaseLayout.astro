@@ -84,6 +84,14 @@ const schemas = [
         document.documentElement.style.setProperty('scroll-behavior', 'auto');
       }
     </script>
+    <script is:inline>
+      try {
+        var fortuneHiddenUntil = Number(window.localStorage.getItem('iva-fortune-2027-hidden-until') || '0');
+        if (Number.isFinite(fortuneHiddenUntil) && fortuneHiddenUntil > Date.now()) {
+          document.documentElement.classList.add('fortune-hidden');
+        }
+      } catch (error) {}
+    </script>
     <slot name="head" />
   </head>
   <body>
