@@ -5,6 +5,12 @@ import { quizQuestions, quizResultsMap } from '../data/quiz';
 
 const results = quizResultsMap();
 const resultsJson = JSON.stringify(results).replace(/</g, '\\u003c');
+const base = import.meta.env.BASE_URL;
+const endpoint = (import.meta.env.PUBLIC_LEAD_ENDPOINT ?? 'https://api.ivaviva.ru').trim();
+const endpointFallback = (import.meta.env.PUBLIC_LEAD_ENDPOINT_FALLBACK ?? `${base}api/lead`).trim();
+const turnstileSitekey = (import.meta.env.PUBLIC_TURNSTILE_SITEKEY ?? '').trim();
+const uid = `quiz-${Math.random().toString(36).slice(2, 8)}`;
+const fieldId = (name: string): string => `${uid}-${name}`;
 ---
 
 <div
@@ -55,26 +61,140 @@ const resultsJson = JSON.stringify(results).replace(/</g, '\\u003c');
     <p class="quiz-result-price" data-quiz-result-price></p>
     <p class="quiz-result-note" data-quiz-result-note></p>
 
-    <div class="quiz-result-actions">
-      <button class="btn btn--primary" type="button" data-quiz-send>
-        <Icon name="whatsapp" size={19} />
-        Получить точный расчёт
-      </button>
-      <a class="btn btn--secondary btn--sm" data-quiz-service-link href="#">
-        Подробнее об услуге
-        <Icon name="arrow-right" size={17} />
-      </a>
-    </div>
+    <form
+      class="quiz-lead-form"
+      data-quiz-form
+      data-endpoint={endpoint}
+      data-endpoint-fallback={endpointFallback}
+      data-turnstile-sitekey={turnstileSitekey}
+      novalidate
+    >
+      <div class="quiz-lead-body" data-quiz-form-body>
+        <p class="quiz-lead-title">Куда прислать точный расчёт?</p>
+        <p class="quiz-lead-text">
+          Оставьте имя и удобный контакт — пришлём расчёт в течение {site.responseTime} в рабочее время.
+        </p>
 
-    <p class="quiz-result-hint" data-quiz-send-hint>
-      Нажмите — ответы скопируются в буфер, откроется WhatsApp с готовым сообщением. Если чат не открылся,
-      вставьте скопированный текст вручную.
-    </p>
+        <div class="quiz-fields">
+          <div class="field">
+            <label for={fieldId('name')}>Имя <span class="req" aria-hidden="true">*</span></label>
+            <input
+              id={fieldId('name')}
+              type="text"
+              name="name"
+              autocomplete="name"
+              placeholder="Как к вам обращаться"
+              maxlength="80"
+              required
+              aria-describedby={fieldId('name-error')}
+            />
+            <p class="field-error" id={fieldId('name-error')} data-error-for="name" aria-live="polite"></p>
+          </div>
 
-    <a class="quiz-tg-link" href={site.telegramUrl} target="_blank" rel="noopener noreferrer">
-      <Icon name="telegram" size={16} />
-      Или напишите в Telegram
-    </a>
+          <div class="field">
+            <label for={fieldId('contact')}>Контакт для ответа <span class="req" aria-hidden="true">*</span></label>
+            <input
+              id={fieldId('contact')}
+              type="text"
+              name="contact"
+              autocomplete="off"
+              placeholder="Телефон, email или @ник в Telegram"
+              maxlength="120"
+              required
+              aria-describedby={fieldId('contact-error')}
+            />
+            <p class="field-hint">Напишем туда, где удобнее: в мессенджер, на почту или позвоним.</p>
+            <p class="field-error" id={fieldId('contact-error')} data-error-for="contact" aria-live="polite"></p>
+          </div>
+        </div>
+
+        <div class="consent-row">
+          <input
+            id={fieldId('consent')}
+            type="checkbox"
+            name="consent"
+            required
+            aria-describedby={fieldId('consent-error')}
+          />
+          <label for={fieldId('consent')}>
+            Даю согласие на обработку моих данных (имя, контакт и ответы квиза) для ответа на заявку: они до 90 дней
+            хранятся в облачном резерве и передаются в Telegram и на почту в соответствии с <a
+              href={`${base}privacy/`}>политикой обработки персональных данных</a
+            >.
+          </label>
+        </div>
+        <p class="field-error" id={fieldId('consent-error')} data-error-for="consent" aria-live="polite"></p>
+
+        <div class="honeypot" aria-hidden="true">
+          <label for={fieldId('company')}>Компания</label>
+          <input id={fieldId('company')} type="text" name="company" tabindex="-1" autocomplete="off" />
+        </div>
+
+        <input type="hidden" name="ts" value="" />
+        <input type="hidden" name="page" value="" />
+        <input type="hidden" name="turnstileToken" value="" />
+
+        <div class="turnstile" data-turnstile hidden></div>
+
+        <div class="form-error quiz-error" data-quiz-error hidden role="alert" tabindex="-1">
+          <p class="quiz-error-title"><Icon name="info" size={18} /> Заявка не ушла автоматически</p>
+          <p data-quiz-error-text>
+            Сервер не подтвердил отправку. Ответы скопированы в буфер — отправьте их в WhatsApp или Telegram, чтобы мы
+            получили заявку.
+          </p>
+        </div>
+
+        <div class="quiz-result-actions">
+          <button class="btn btn--primary" type="submit" data-quiz-submit>
+            <span data-quiz-submit-label>Получить точный расчёт</span>
+            <Icon name="arrow-right" size={19} />
+          </button>
+          <a class="btn btn--secondary btn--sm" data-quiz-service-link href="#">
+            Подробнее об услуге
+            <Icon name="arrow-right" size={17} />
+          </a>
+        </div>
+
+        <button class="quiz-wa-link" type="button" data-quiz-send>
+          <Icon name="whatsapp" size={16} />
+          Отправить ответы в WhatsApp
+        </button>
+
+        <p class="quiz-result-hint" data-quiz-send-hint>
+          Нажмите — ответы скопируются в буфер, откроется WhatsApp с готовым сообщением. Если чат не открылся,
+          вставьте скопированный текст вручную.
+        </p>
+
+        <a class="quiz-tg-link" href={site.telegramUrl} target="_blank" rel="noopener noreferrer">
+          <Icon name="telegram" size={16} />
+          Или напишите в Telegram
+        </a>
+      </div>
+
+      <div class="form-panel form-success quiz-success" data-quiz-success hidden tabindex="-1">
+        <span class="panel-icon panel-icon--ok"><Icon name="check" size={26} /></span>
+        <h3>Заявка отправлена</h3>
+        <p>Ответим в течение {site.responseTime} в рабочее время и пришлём точный расчёт.</p>
+        <dl class="success-facts">
+          <div>
+            <dt>Что отправили</dt>
+            <dd data-quiz-success-composition>Онлайн-расчёт</dd>
+          </div>
+          <div>
+            <dt>Куда доставлено</dt>
+            <dd data-quiz-success-delivery>—</dd>
+          </div>
+        </dl>
+        <div class="form-panel-actions">
+          <a class="btn btn--tg btn--sm" href={site.telegramUrl} target="_blank" rel="noopener noreferrer">
+            <Icon name="telegram" size={17} /> Написать в Telegram
+          </a>
+          <a class="btn btn--wa btn--sm" href={site.whatsappUrl} target="_blank" rel="noopener noreferrer">
+            <Icon name="whatsapp" size={17} /> WhatsApp
+          </a>
+        </div>
+      </div>
+    </form>
   </div>
 </div>
 
@@ -267,6 +387,67 @@ const resultsJson = JSON.stringify(results).replace(/</g, '\\u003c');
     line-height: 1.55;
   }
 
+  .quiz-lead-form {
+    width: 100%;
+    margin-top: 10px;
+    padding-top: 18px;
+    border-top: 1px solid var(--line);
+  }
+
+  .quiz-lead-title {
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 1.02rem;
+    font-weight: 600;
+  }
+
+  .quiz-lead-text {
+    margin-top: 4px;
+    color: var(--ink-soft);
+    font-size: 0.84rem;
+    line-height: 1.5;
+  }
+
+  .quiz-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 14px;
+    margin-top: 14px;
+  }
+
+  .quiz-lead-form .field {
+    margin-bottom: 0;
+  }
+
+  .quiz-lead-form .consent-row {
+    margin-top: 12px;
+  }
+
+  .quiz-lead-form .turnstile {
+    margin: 2px 0 12px;
+    min-height: 65px;
+  }
+
+  .quiz-error {
+    margin-top: 12px;
+    margin-bottom: 0;
+  }
+
+  .quiz-error-title {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--err);
+    font-size: 0.86rem;
+    font-weight: 600;
+  }
+
+  .quiz-error > p:not(.quiz-error-title) {
+    color: var(--ink-soft);
+    font-size: 0.82rem;
+    line-height: 1.45;
+  }
+
   .quiz-result-actions {
     display: flex;
     flex-wrap: wrap;
@@ -275,8 +456,29 @@ const resultsJson = JSON.stringify(results).replace(/</g, '\\u003c');
     margin-top: 8px;
   }
 
+  .quiz-wa-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 40px;
+    margin-top: 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: #0b6633;
+    font-size: 0.84rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .quiz-wa-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
   .quiz-result-hint {
     max-width: 66ch;
+    margin-top: 2px;
     color: var(--ink-soft);
     font-size: 0.78rem;
     line-height: 1.45;
@@ -299,6 +501,12 @@ const resultsJson = JSON.stringify(results).replace(/</g, '\\u003c');
 
   @media (max-width: 900px) {
     .quiz-questions {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .quiz-fields {
       grid-template-columns: 1fr;
     }
   }
