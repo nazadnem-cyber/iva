@@ -570,7 +570,9 @@ function initQuiz(signal: AbortSignal): void {
       const nameInput = form.querySelector<HTMLInputElement>('[name="name"]');
       const contactInput = form.querySelector<HTMLInputElement>('[name="contact"]');
       const consentInput = form.querySelector<HTMLInputElement>('[name="consent"]');
-      const companyInput = form.querySelector<HTMLInputElement>('[name="company"]');
+      // Скрытое поле-ловушка может заполнить автозаполнение браузера — не отправляем его значение.
+      const honeypot = form.querySelector<HTMLInputElement>('[name="company"]');
+      if (honeypot) honeypot.value = '';
 
       let valid = true;
       const nameValue = nameInput?.value.trim() ?? '';
@@ -625,7 +627,7 @@ function initQuiz(signal: AbortSignal): void {
         segment: 'business',
         message: ['Ответы из квиза на сайте IVA:', ...answerLines()].join('\n'),
         consent: true,
-        company: companyInput?.value.trim() ?? '',
+        company: '',
         ts: Number(tsInput?.value ?? 0),
         page: pageInput?.value ?? window.location.pathname,
         turnstileToken: tokenInput?.value ?? '',
