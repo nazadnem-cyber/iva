@@ -1,3 +1,5 @@
+import { FORTUNE_BUSINESS, FORTUNE_PRIVATE, FORTUNE_PROMO_ENDS_AT } from '../data/fortune';
+
 interface TurnstileApi {
   render: (
     container: HTMLElement,
@@ -151,6 +153,7 @@ function init(): void {
   initUrgentWidget(signal);
   initScrollTop(signal);
   initHummingbird(signal);
+  initFortuneCookie(signal);
   initSnow(signal);
   initHeroPause(signal);
   initReveal();
@@ -762,6 +765,222 @@ function initHummingbird(signal: AbortSignal): void {
       window.cancelAnimationFrame(frame);
       window.clearTimeout(toastTimer);
       document.body.style.overflow = '';
+    },
+    { once: true },
+  );
+}
+
+// «Печенье с предсказанием»: шарик в шапке открывает модалку с пожеланием.
+// Скрытие: крестик — на 24 часа, переход по CTA «Получить расчёт» — до конца акции.
+const FORTUNE_STORAGE_KEY = 'iva-fortune-2027-hidden-until';
+const FORTUNE_HIDE_MS = 24 * 60 * 60 * 1000;
+
+type FortuneAudience = 'business' | 'private';
+
+function readFortuneHiddenUntil(): number {
+  try {
+    const value = Number(window.localStorage.getItem(FORTUNE_STORAGE_KEY) ?? '0');
+    return Number.isFinite(value) ? value : 0;
+  } catch {
+    return 0;
+  }
+}
+
+function writeFortuneHiddenUntil(until: number): void {
+  try {
+    window.localStorage.setItem(FORTUNE_STORAGE_KEY, String(until));
+  } catch {
+    // localStorage недоступен — работаем без запоминания
+  }
+}
+
+function isFortuneAudience(value: string | undefined): value is FortuneAudience {
+  return value === 'business' || value === 'private';
+}
+
+function initialFortuneAudience(): FortuneAudience {
+  if (/\/private(\/|$)/.test(window.location.pathname)) return 'private';
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('audience') === 'private') return 'private';
+    if (window.sessionStorage.getItem(AUDIENCE_STORAGE_KEY) === '1') return 'private';
+  } catch {
+    // sessionStorage может быть недоступен
+  }
+  return 'business';
+}
+
+function restartClass(element: Element | null, className: string): void {
+  if (!element) return;
+  element.classList.remove(className);
+  void element.getBoundingClientRect();
+  element.classList.add(className);
+}
+
+function initFortuneCookie(signal: AbortSignal): void {
+  const triggers = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-fortune-trigger]'));
+  if (triggers.length === 0) return;
+
+  const hideTriggers = (): void => {
+    triggers.forEach((trigger) => {
+      trigger.hidden = true;
+      trigger.closest('.header-cta-wrap')?.classList.remove('has-fortune');
+    });
+  };
+
+  const now = Date.now();
+  if (now >= FORTUNE_PROMO_ENDS_AT || readFortuneHiddenUntil() > now) {
+    hideTriggers();
+    return;
+  }
+
+  const modal = document.querySelector<HTMLDialogElement>('[data-fortune-modal]');
+  if (!modal) return;
+
+  const textEl = modal.querySelector<HTMLElement>('[data-fortune-text]');
+  const slip = modal.querySelector<HTMLElement>('[data-fortune-slip]');
+  const cta = modal.querySelector<HTMLAnchorElement>('[data-fortune-cta]');
+  const moreBtn = modal.querySelector<HTMLButtonElement>('[data-fortune-more]');
+  const sparks = modal.querySelector<HTMLElement>('[data-fortune-sparks]');
+  const cookieArt = modal.querySelector<SVGElement>('[data-fortune-cookie]');
+  const closeBtn = modal.querySelector<HTMLButtonElement>('[data-fortune-close="x"]');
+  const audienceBtns = Array.from(
+    modal.querySelectorAll<HTMLButtonElement>('[data-fortune-audience]'),
+  );
+  const base = modal.dataset.fortuneBase ?? '/';
+
+  const pools: Record<FortuneAudience, readonly string[]> = {
+    business: FORTUNE_BUSINESS,
+    private: FORTUNE_PRIVATE,
+  };
+  const lastPick: Record<FortuneAudience, number> = { business: -1, private: -1 };
+  let audience: FortuneAudience = initialFortuneAudience();
+
+  const pickPrediction = (target: FortuneAudience): string => {
+    const pool = pools[target];
+    let index = Math.floor(Math.random() * pool.length);
+    if (pool.length > 1 && index === lastPick[target]) {
+      index = (index + 1 + Math.floor(Math.random() * (pool.length - 1))) % pool.length;
+    }
+    lastPick[target] = index;
+    return pool[index];
+  };
+
+  const renderAudience = (next: FortuneAudience, animate: boolean): void => {
+    audience = next;
+    audienceBtns.forEach((btn) => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.fortuneAudience === next));
+    });
+    if (cta) cta.href = `${base}brief/?segment=${next}`;
+    if (textEl) {
+      textEl.textContent = pickPrediction(next);
+      if (animate) restartClass(slip, 'is-new');
+    }
+  };
+
+  const burst = (): void => {
+    restartClass(sparks, 'is-bursting');
+    restartClass(cookieArt, 'is-spinning');
+  };
+
+  let lastTrigger: HTMLButtonElement | null = null;
+
+  const openModal = (trigger: HTMLButtonElement): void => {
+    if (modal.open) return;
+    lastTrigger = trigger;
+    renderAudience(audience, false);
+    modal.showModal();
+    document.documentElement.classList.add('fortune-open');
+    burst();
+    closeBtn?.focus({ preventScroll: true });
+    reachGoal('fortune_cookie_open');
+  };
+
+  const closeModal = (dismiss: boolean): void => {
+    if (!modal.open) return;
+    modal.close();
+    if (dismiss) {
+      writeFortuneHiddenUntil(Date.now() + FORTUNE_HIDE_MS);
+      hideTriggers();
+    }
+  };
+
+  renderAudience(audience, false);
+
+  triggers.forEach((trigger) => {
+    trigger.addEventListener('click', () => openModal(trigger), { signal });
+  });
+
+  audienceBtns.forEach((btn) => {
+    btn.addEventListener(
+      'click',
+      () => {
+        const next = btn.dataset.fortuneAudience;
+        if (!isFortuneAudience(next) || next === audience) return;
+        renderAudience(next, true);
+        burst();
+      },
+      { signal },
+    );
+  });
+
+  moreBtn?.addEventListener(
+    'click',
+    () => {
+      if (textEl) textEl.textContent = pickPrediction(audience);
+      restartClass(slip, 'is-new');
+      burst();
+      reachGoal('fortune_cookie_more');
+    },
+    { signal },
+  );
+
+  cta?.addEventListener(
+    'click',
+    () => {
+      writeFortuneHiddenUntil(FORTUNE_PROMO_ENDS_AT);
+      hideTriggers();
+      reachGoal('fortune_cookie_cta');
+      modal.close();
+    },
+    { signal },
+  );
+
+  closeBtn?.addEventListener('click', () => closeModal(true), { signal });
+
+  modal.addEventListener(
+    'click',
+    (event) => {
+      if (event.target === modal) closeModal(false);
+    },
+    { signal },
+  );
+
+  modal.addEventListener(
+    'cancel',
+    (event) => {
+      event.preventDefault();
+      closeModal(false);
+    },
+    { signal },
+  );
+
+  modal.addEventListener(
+    'close',
+    () => {
+      document.documentElement.classList.remove('fortune-open');
+      if (lastTrigger && !lastTrigger.hidden) {
+        lastTrigger.focus({ preventScroll: true });
+      }
+    },
+    { signal },
+  );
+
+  signal.addEventListener(
+    'abort',
+    () => {
+      document.documentElement.classList.remove('fortune-open');
+      if (modal.open) modal.close();
     },
     { once: true },
   );
