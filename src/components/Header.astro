@@ -413,6 +413,14 @@ function isActive(href: string): boolean {
     height: 91px;
   }
 
+  :global(html.fortune-hidden) .header-cta-wrap.has-fortune .header-cta {
+    padding-left: 18px;
+  }
+
+  :global(html.fortune-hidden) .header-cta-wrap :global(.fortune-pendant) {
+    display: none;
+  }
+
   .site-header[data-open='true'] {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
@@ -585,7 +593,8 @@ function isActive(href: string): boolean {
       display: none;
     }
 
-    .header-cta-wrap:not(.has-fortune) {
+    .header-cta-wrap:not(.has-fortune),
+    :global(html.fortune-hidden) .header-cta-wrap {
       display: none;
     }
 

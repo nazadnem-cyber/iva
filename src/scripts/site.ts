@@ -771,7 +771,7 @@ function initHummingbird(signal: AbortSignal): void {
 }
 
 // «Печенье с предсказанием»: шарик в шапке открывает модалку с пожеланием.
-// Скрытие: крестик — на 24 часа, переход по CTA «Получить расчёт» — до конца акции.
+// После открытия печенья шарик скрывается на 24 часа, затем появляется снова.
 const FORTUNE_STORAGE_KEY = 'iva-fortune-2027-hidden-until';
 const FORTUNE_HIDE_MS = 24 * 60 * 60 * 1000;
 
@@ -788,10 +788,26 @@ function readFortuneHiddenUntil(): number {
 
 function writeFortuneHiddenUntil(until: number): void {
   try {
-    window.localStorage.setItem(FORTUNE_STORAGE_KEY, String(until));
+    if (until > 0) window.localStorage.setItem(FORTUNE_STORAGE_KEY, String(until));
+    else window.localStorage.removeItem(FORTUNE_STORAGE_KEY);
   } catch {
     // localStorage недоступен — работаем без запоминания
   }
+}
+
+function normalizeFortuneHiddenUntil(now: number): number {
+  const until = readFortuneHiddenUntil();
+  if (until <= now) {
+    if (until > 0) writeFortuneHiddenUntil(0);
+    return 0;
+  }
+  // Старые версии могли записать скрытие до конца акции — ограничиваем его сутками.
+  const maxUntil = now + FORTUNE_HIDE_MS;
+  if (until > maxUntil) {
+    writeFortuneHiddenUntil(maxUntil);
+    return maxUntil;
+  }
+  return until;
 }
 
 function isFortuneAudience(value: string | undefined): value is FortuneAudience {
@@ -813,24 +829,40 @@ function initialFortuneAudience(): FortuneAudience {
 function restartClass(element: Element | null, className: string): void {
   if (!element) return;
   element.classList.remove(className);
+  if (element instanceof HTMLElement) void element.offsetWidth;
   void element.getBoundingClientRect();
   element.classList.add(className);
+}
+
+function popFortuneButton(button: HTMLElement): void {
+  if (prefersReducedMotion() || typeof button.animate !== 'function') return;
+  button.animate(
+    [
+      { transform: 'scale(0.94)' },
+      { transform: 'scale(1.06)', offset: 0.55 },
+      { transform: 'scale(1)' },
+    ],
+    { duration: 320, easing: 'cubic-bezier(0.3, 0.7, 0.3, 1)' },
+  );
 }
 
 function initFortuneCookie(signal: AbortSignal): void {
   const triggers = Array.from(document.querySelectorAll<HTMLButtonElement>('[data-fortune-trigger]'));
   if (triggers.length === 0) return;
 
-  const hideTriggers = (): void => {
+  const html = document.documentElement;
+
+  const setTriggersVisible = (visible: boolean): void => {
+    html.classList.toggle('fortune-hidden', !visible);
     triggers.forEach((trigger) => {
-      trigger.hidden = true;
-      trigger.closest('.header-cta-wrap')?.classList.remove('has-fortune');
+      trigger.hidden = !visible;
+      trigger.closest('.header-cta-wrap')?.classList.toggle('has-fortune', visible);
     });
   };
 
   const now = Date.now();
-  if (now >= FORTUNE_PROMO_ENDS_AT || readFortuneHiddenUntil() > now) {
-    hideTriggers();
+  if (now >= FORTUNE_PROMO_ENDS_AT) {
+    setTriggersVisible(false);
     return;
   }
 
@@ -848,6 +880,35 @@ function initFortuneCookie(signal: AbortSignal): void {
     modal.querySelectorAll<HTMLButtonElement>('[data-fortune-audience]'),
   );
   const base = modal.dataset.fortuneBase ?? '/';
+
+  let hideTimer = 0;
+
+  const clearHideTimer = (): void => {
+    if (!hideTimer) return;
+    window.clearTimeout(hideTimer);
+    hideTimer = 0;
+  };
+
+  const showTriggersIfPromoActive = (): void => {
+    clearHideTimer();
+    if (Date.now() < FORTUNE_PROMO_ENDS_AT) setTriggersVisible(true);
+    else setTriggersVisible(false);
+  };
+
+  const scheduleReappear = (until: number): void => {
+    clearHideTimer();
+    const delay = until - Date.now();
+    if (delay <= 0) {
+      writeFortuneHiddenUntil(0);
+      showTriggersIfPromoActive();
+      return;
+    }
+    hideTimer = window.setTimeout(() => {
+      hideTimer = 0;
+      writeFortuneHiddenUntil(0);
+      showTriggersIfPromoActive();
+    }, Math.min(delay, 0x7fffffff));
+  };
 
   const pools: Record<FortuneAudience, readonly string[]> = {
     business: FORTUNE_BUSINESS,
@@ -883,32 +944,37 @@ function initFortuneCookie(signal: AbortSignal): void {
     restartClass(cookieArt, 'is-spinning');
   };
 
-  let lastTrigger: HTMLButtonElement | null = null;
-
-  const openModal = (trigger: HTMLButtonElement): void => {
+  const openModal = (): void => {
     if (modal.open) return;
-    lastTrigger = trigger;
     renderAudience(audience, false);
     modal.showModal();
     document.documentElement.classList.add('fortune-open');
     burst();
     closeBtn?.focus({ preventScroll: true });
+    const hideUntil = Date.now() + FORTUNE_HIDE_MS;
+    writeFortuneHiddenUntil(hideUntil);
+    scheduleReappear(hideUntil);
     reachGoal('fortune_cookie_open');
   };
 
-  const closeModal = (dismiss: boolean): void => {
+  const closeModal = (): void => {
     if (!modal.open) return;
+    setTriggersVisible(false);
     modal.close();
-    if (dismiss) {
-      writeFortuneHiddenUntil(Date.now() + FORTUNE_HIDE_MS);
-      hideTriggers();
-    }
   };
+
+  const hiddenUntil = normalizeFortuneHiddenUntil(Date.now());
+  if (hiddenUntil > 0) {
+    setTriggersVisible(false);
+    scheduleReappear(hiddenUntil);
+  } else {
+    setTriggersVisible(true);
+  }
 
   renderAudience(audience, false);
 
   triggers.forEach((trigger) => {
-    trigger.addEventListener('click', () => openModal(trigger), { signal });
+    trigger.addEventListener('click', () => openModal(), { signal });
   });
 
   audienceBtns.forEach((btn) => {
@@ -919,6 +985,7 @@ function initFortuneCookie(signal: AbortSignal): void {
         if (!isFortuneAudience(next) || next === audience) return;
         renderAudience(next, true);
         burst();
+        popFortuneButton(btn);
       },
       { signal },
     );
@@ -938,20 +1005,18 @@ function initFortuneCookie(signal: AbortSignal): void {
   cta?.addEventListener(
     'click',
     () => {
-      writeFortuneHiddenUntil(FORTUNE_PROMO_ENDS_AT);
-      hideTriggers();
       reachGoal('fortune_cookie_cta');
-      modal.close();
+      closeModal();
     },
     { signal },
   );
 
-  closeBtn?.addEventListener('click', () => closeModal(true), { signal });
+  closeBtn?.addEventListener('click', () => closeModal(), { signal });
 
   modal.addEventListener(
     'click',
     (event) => {
-      if (event.target === modal) closeModal(false);
+      if (event.target === modal) closeModal();
     },
     { signal },
   );
@@ -960,7 +1025,7 @@ function initFortuneCookie(signal: AbortSignal): void {
     'cancel',
     (event) => {
       event.preventDefault();
-      closeModal(false);
+      closeModal();
     },
     { signal },
   );
@@ -969,9 +1034,7 @@ function initFortuneCookie(signal: AbortSignal): void {
     'close',
     () => {
       document.documentElement.classList.remove('fortune-open');
-      if (lastTrigger && !lastTrigger.hidden) {
-        lastTrigger.focus({ preventScroll: true });
-      }
+      setTriggersVisible(false);
     },
     { signal },
   );
@@ -979,6 +1042,7 @@ function initFortuneCookie(signal: AbortSignal): void {
   signal.addEventListener(
     'abort',
     () => {
+      clearHideTimer();
       document.documentElement.classList.remove('fortune-open');
       if (modal.open) modal.close();
     },
