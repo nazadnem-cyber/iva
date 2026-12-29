@@ -56,7 +56,9 @@ html {
 }
 
 html.menu-open,
-html.menu-open body {
+html.menu-open body,
+html.fortune-open,
+html.fortune-open body {
   overflow: hidden;
 }
 

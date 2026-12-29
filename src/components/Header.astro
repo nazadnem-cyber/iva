@@ -1,10 +1,13 @@
 ---
 import site from '../data/site.json';
 import Icon from './Icon.astro';
+import FortunePendant from './FortunePendant.astro';
+import { FORTUNE_PROMO_ENDS_AT } from '../data/fortune';
 
 const path = Astro.url.pathname.replace(/\/+$/, '') || '/';
 const base = import.meta.env.BASE_URL;
 const pupilId = `pupil-${Math.random().toString(36).slice(2, 8)}`;
+const fortuneActive = Date.now() < FORTUNE_PROMO_ENDS_AT;
 
 function makeBrandRandom(seed: number): () => number {
   let s = seed >>> 0;
@@ -171,10 +174,13 @@ function isActive(href: string): boolean {
     </nav>
 
     <div class="header-actions">
-      <a class="btn btn--primary btn--sm header-cta" href={`${base}brief/`}>
-        Получить расчёт
-        <Icon name="arrow-up-right" size={17} />
-      </a>
+      <div class:list={['header-cta-wrap', { 'has-fortune': fortuneActive }]}>
+        <a class="btn btn--primary btn--sm header-cta" href={`${base}brief/`}>
+          Получить расчёт
+          <Icon name="arrow-up-right" size={17} />
+        </a>
+        {fortuneActive && <FortunePendant />}
+      </div>
 
       <button
         class="menu-toggle"
@@ -378,12 +384,33 @@ function isActive(href: string): boolean {
   .header-actions {
     display: flex;
     align-items: center;
+    align-self: stretch;
     gap: 10px;
     flex: 0 0 auto;
   }
 
+  .header-cta-wrap {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    align-self: stretch;
+  }
+
   .header-cta {
     margin-left: 8px;
+  }
+
+  .header-cta-wrap.has-fortune .header-cta {
+    padding-left: 50px;
+  }
+
+  .header-cta-wrap :global(.fortune-pendant) {
+    position: absolute;
+    top: 0;
+    left: -10px;
+    z-index: 2;
+    width: 58px;
+    height: 91px;
   }
 
   .site-header[data-open='true'] {
@@ -557,6 +584,22 @@ function isActive(href: string): boolean {
     .header-cta {
       display: none;
     }
+
+    .header-cta-wrap:not(.has-fortune) {
+      display: none;
+    }
+
+    .header-cta-wrap {
+      width: 52px;
+      justify-content: center;
+    }
+
+    .header-cta-wrap :global(.fortune-pendant) {
+      left: 50%;
+      width: 52px;
+      height: 82px;
+      margin-left: -26px;
+    }
   }
 
   @media (max-width: 960px) {
@@ -571,6 +614,30 @@ function isActive(href: string): boolean {
 
     .menu-toggle {
       display: flex;
+    }
+  }
+
+  @media (max-width: 760px) {
+    .header-cta-wrap {
+      width: 48px;
+    }
+
+    .header-cta-wrap :global(.fortune-pendant) {
+      width: 48px;
+      height: 76px;
+      margin-left: -24px;
+    }
+  }
+
+  @media (max-width: 380px) {
+    .header-cta-wrap {
+      width: 44px;
+    }
+
+    .header-cta-wrap :global(.fortune-pendant) {
+      width: 44px;
+      height: 70px;
+      margin-left: -22px;
     }
   }
 </style>
