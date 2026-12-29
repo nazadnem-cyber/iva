@@ -445,10 +445,72 @@ function initQuiz(signal: AbortSignal): void {
     const sendBtn = root.querySelector<HTMLButtonElement>('[data-quiz-send]');
     const hintEl = root.querySelector<HTMLElement>('[data-quiz-send-hint]');
     const waUrl = root.dataset.whatsappUrl ?? '';
+    const form = root.querySelector<HTMLFormElement>('[data-quiz-form]');
+    const formBody = form?.querySelector<HTMLElement>('[data-quiz-form-body]');
+    const successPanel = form?.querySelector<HTMLElement>('[data-quiz-success]');
+    const errorPanel = form?.querySelector<HTMLElement>('[data-quiz-error]');
+    const submitBtn = form?.querySelector<HTMLButtonElement>('[data-quiz-submit]');
+    const submitLabel = form?.querySelector<HTMLElement>('[data-quiz-submit-label]');
+    const tsInput = form?.querySelector<HTMLInputElement>('[name="ts"]');
+    const pageInput = form?.querySelector<HTMLInputElement>('[name="page"]');
+    const tokenInput = form?.querySelector<HTMLInputElement>('[name="turnstileToken"]');
+    if (tsInput) tsInput.value = String(Date.now());
 
     let completedFired = false;
+    let sendTracked = false;
 
     const currentMatch = (): QuizResultData | undefined => results[`${answers.need}:${answers.segment}`];
+
+    const trackQuizSend = (): void => {
+      if (sendTracked) return;
+      sendTracked = true;
+      reachGoal('quiz_send');
+    };
+
+    const answerLines = (): string[] => {
+      const lines = Object.keys(questionTitles).map(
+        (id) => `${questionTitles[id]}: ${optionLabels[id]?.[answers[id]] ?? answers[id] ?? '—'}`,
+      );
+      const match = currentMatch();
+      if (match) lines.push(`Ориентир: ${match.title} — от ${match.priceFrom}`);
+      return lines;
+    };
+
+    const whatsappText = (): string =>
+      [
+        'Здравствуйте! Нужен точный расчёт. Ответы из квиза на сайте IVA:',
+        ...answerLines(),
+        `Страница: ${window.location.pathname}`,
+      ].join('\n');
+
+    const openWhatsApp = (text: string): void => {
+      if (!waUrl) return;
+      const link = document.createElement('a');
+      link.href = `${waUrl}?text=${encodeURIComponent(text)}`;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    };
+
+    const showQuizError = (text: string): void => {
+      if (!errorPanel) return;
+      const errorText = errorPanel.querySelector<HTMLElement>('[data-quiz-error-text]');
+      if (errorText) errorText.textContent = text;
+      errorPanel.hidden = false;
+      errorPanel.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
+    };
+
+    const setQuizLoading = (loading: boolean): void => {
+      if (!form) return;
+      form.dataset.state = loading ? 'loading' : 'idle';
+      if (submitBtn) {
+        submitBtn.disabled = loading;
+        submitBtn.setAttribute('aria-busy', String(loading));
+      }
+      if (submitLabel) submitLabel.textContent = loading ? 'Отправляем…' : 'Получить точный расчёт';
+    };
 
     const update = (): void => {
       const questionIds = Object.keys(questionTitles);
@@ -484,6 +546,7 @@ function initQuiz(signal: AbortSignal): void {
       if (wasHidden && !completedFired) {
         completedFired = true;
         reachGoal('quiz_completed');
+        if (form) initTurnstile(form);
       }
     };
 
@@ -501,35 +564,133 @@ function initQuiz(signal: AbortSignal): void {
       { signal },
     );
 
+    const submitQuizLead = async (): Promise<void> => {
+      if (!form || form.dataset.state === 'loading') return;
+
+      const nameInput = form.querySelector<HTMLInputElement>('[name="name"]');
+      const contactInput = form.querySelector<HTMLInputElement>('[name="contact"]');
+      const consentInput = form.querySelector<HTMLInputElement>('[name="consent"]');
+      const companyInput = form.querySelector<HTMLInputElement>('[name="company"]');
+
+      let valid = true;
+      const nameValue = nameInput?.value.trim() ?? '';
+      if (nameValue.length < 2) {
+        setFieldError(form, 'name', 'Напишите, как к вам обращаться');
+        valid = false;
+      } else if (nameValue.length > 80) {
+        setFieldError(form, 'name', 'Слишком длинное имя — до 80 символов');
+        valid = false;
+      } else {
+        setFieldError(form, 'name', '');
+      }
+
+      const contactMessage = contactError('', contactInput?.value ?? '');
+      if (contactMessage) {
+        setFieldError(form, 'contact', contactMessage);
+        valid = false;
+      } else {
+        setFieldError(form, 'contact', '');
+      }
+
+      if (!consentInput?.checked) {
+        setFieldError(form, 'consent', 'Без согласия мы не можем принять заявку');
+        valid = false;
+      } else {
+        setFieldError(form, 'consent', '');
+      }
+
+      if (!valid) {
+        form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus({ preventScroll: false });
+        return;
+      }
+
+      if (errorPanel) errorPanel.hidden = true;
+
+      refreshFillStart(form);
+      if (pageInput) pageInput.value = `${window.location.pathname}${window.location.search}`;
+
+      if (form.dataset.turnstileSitekey && tokenInput && !tokenInput.value) {
+        showQuizError('Подтвердите, что вы не робот, и попробуйте снова.');
+        return;
+      }
+
+      const match = currentMatch();
+      const payload: Record<string, unknown> = {
+        id: leadIdFor(form, 'quiz'),
+        kind: 'lead',
+        name: nameValue,
+        contact: contactInput?.value.trim() ?? '',
+        service: match ? match.title : 'Онлайн-расчёт по квизу',
+        serviceSlug: match?.slug ?? '',
+        segment: 'business',
+        message: ['Ответы из квиза на сайте IVA:', ...answerLines()].join('\n'),
+        consent: true,
+        company: companyInput?.value.trim() ?? '',
+        ts: Number(tsInput?.value ?? 0),
+        page: pageInput?.value ?? window.location.pathname,
+        turnstileToken: tokenInput?.value ?? '',
+      };
+
+      if (leadEndpoints(form).length === 0 && !GITHUB_TOKEN) {
+        const text = whatsappText();
+        void copyText(text);
+        trackQuizSend();
+        if (hintEl) {
+          hintEl.textContent =
+            'Онлайн-отправка недоступна. Ответы скопированы в буфер — вставьте их в WhatsApp или Telegram.';
+        }
+        openWhatsApp(text);
+        return;
+      }
+
+      setQuizLoading(true);
+      const delivery = await deliverLead(form, payload);
+      setQuizLoading(false);
+
+      if (delivery.ok) {
+        trackQuizSend();
+        if (formBody) formBody.hidden = true;
+        const composition = form.querySelector<HTMLElement>('[data-quiz-success-composition]');
+        if (composition) composition.textContent = match ? match.title : 'Онлайн-расчёт';
+        const deliveryEl = form.querySelector<HTMLElement>('[data-quiz-success-delivery]');
+        if (deliveryEl) deliveryEl.textContent = deliveryLabel(delivery.delivered);
+        if (successPanel) {
+          successPanel.hidden = false;
+          successPanel.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'nearest' });
+          successPanel.focus({ preventScroll: true });
+        }
+        return;
+      }
+
+      const text = whatsappText();
+      const copied = await copyText(text);
+      showQuizError(
+        copied
+          ? 'Сервер не подтвердил отправку. Ответы скопированы в буфер — отправьте их в WhatsApp или Telegram, чтобы мы получили заявку.'
+          : 'Сервер не подтвердил отправку. Нажмите «Отправить ответы в WhatsApp» — ответы скопируются в буфер.',
+      );
+    };
+
+    form?.addEventListener(
+      'submit',
+      (event) => {
+        event.preventDefault();
+        void submitQuizLead();
+      },
+      { signal },
+    );
+
     sendBtn?.addEventListener(
       'click',
       () => {
-        const questionIds = Object.keys(questionTitles);
-        const lines = [
-          'Здравствуйте! Нужен точный расчёт. Ответы из квиза на сайте IVA:',
-          ...questionIds.map((id) => `${questionTitles[id]}: ${optionLabels[id]?.[answers[id]] ?? answers[id] ?? '—'}`),
-        ];
-        const match = currentMatch();
-        if (match) lines.push(`Ориентир: ${match.title} — от ${match.priceFrom}`);
-        lines.push(`Страница: ${window.location.pathname}`);
-        const text = lines.join('\n');
-
+        const text = whatsappText();
         void copyText(text);
-        reachGoal('quiz_send');
+        trackQuizSend();
         if (hintEl) {
           hintEl.textContent =
             'Ответы скопированы в буфер обмена. Если WhatsApp не открылся — вставьте текст в чат вручную.';
         }
-
-        if (waUrl) {
-          const link = document.createElement('a');
-          link.href = `${waUrl}?text=${encodeURIComponent(text)}`;
-          link.target = '_blank';
-          link.rel = 'noopener noreferrer';
-          document.body.appendChild(link);
-          link.click();
-          link.remove();
-        }
+        openWhatsApp(text);
       },
       { signal },
     );
