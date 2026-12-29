@@ -14,7 +14,7 @@ const crumbs = [
 
 const jsonLd = [breadcrumbSchema(baseUrl, crumbs)];
 
-const metrikaId = (import.meta.env.PUBLIC_YANDEX_METRICA_ID ?? '').trim();
+const metrikaId = (import.meta.env.PUBLIC_YANDEX_METRIKA_ID ?? import.meta.env.PUBLIC_YANDEX_METRICA_ID ?? '').trim();
 
 const toc = [
   { id: 'general', label: 'Общие положения' },

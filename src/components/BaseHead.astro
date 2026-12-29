@@ -29,7 +29,7 @@ const ogImage = new URL(image.startsWith('/') ? `${import.meta.env.BASE_URL}${im
 const rssUrl = new URL(`${import.meta.env.BASE_URL}rss.xml`, Astro.site);
 const ogImageType = /\.jpe?g$/i.test(ogImage.pathname) ? 'image/jpeg' : 'image/png';
 
-const metrikaId = (import.meta.env.PUBLIC_YANDEX_METRICA_ID ?? '').trim();
+const metrikaId = (import.meta.env.PUBLIC_YANDEX_METRIKA_ID ?? import.meta.env.PUBLIC_YANDEX_METRICA_ID ?? '').trim();
 const yandexVerification = (import.meta.env.PUBLIC_YANDEX_VERIFICATION ?? '').trim();
 const googleVerification = (import.meta.env.PUBLIC_GOOGLE_VERIFICATION ?? '').trim();
 

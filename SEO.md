@@ -52,7 +52,7 @@
 
 1. Создайте счётчик на <https://metrika.yandex.ru/>.
 2. В GitHub: **Settings → Secrets and variables → Actions → Variables** добавьте:
-   - `PUBLIC_YANDEX_METRICA_ID` — номер счётчика, только цифры;
+   - `PUBLIC_YANDEX_METRIKA_ID` - номер счётчика, только цифры;
    - `PUBLIC_YANDEX_VERIFICATION` — код из Яндекс.Вебмастера (meta-тег);
    - `PUBLIC_GOOGLE_VERIFICATION` — код из Google Search Console.
 3. Перезапустите workflow **Deploy to GitHub Pages** или сделайте push в `main`.

@@ -22,7 +22,7 @@ interface IvaWindow extends Window {
 
 const ivaWindow = window as IvaWindow;
 
-const METRIKA_ID = (import.meta.env.PUBLIC_YANDEX_METRICA_ID ?? '').trim();
+const METRIKA_ID = (import.meta.env.PUBLIC_YANDEX_METRIKA_ID ?? import.meta.env.PUBLIC_YANDEX_METRICA_ID ?? '').trim();
 let metrikaFirstPage = true;
 
 interface YmWindow extends Window {
