@@ -156,6 +156,7 @@ export function localBusinessSchema(baseUrl: URL | string): Schema {
     parentOrganization: {
       '@id': `${root}#organization`,
     },
+    sameAs: site.sameAs,
   };
 }
 
