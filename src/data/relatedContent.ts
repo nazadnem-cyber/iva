@@ -57,11 +57,19 @@ export const articlesByService: Record<string, RelatedArticle[]> = {
       slug: 'remont-ili-zamena-tehniki',
       label: 'Ремонт техники: когда чинить, а когда менять',
     },
+    {
+      slug: 'skolko-stoit-kompyuternaya-pomoshch-na-domu',
+      label: 'Сколько стоит компьютерная помощь на дому и из чего складывается цена',
+    },
   ],
   'home-computer-help': [
     {
       slug: 'remont-ili-zamena-tehniki',
       label: 'Ремонт техники: когда чинить, а когда менять',
+    },
+    {
+      slug: 'skolko-stoit-kompyuternaya-pomoshch-na-domu',
+      label: 'Сколько стоит компьютерная помощь на дому и из чего складывается цена',
     },
   ],
 };
@@ -78,6 +86,13 @@ export const servicesByArticle: Record<string, RelatedServiceLink[]> = {
   ],
   'remont-ili-zamena-tehniki': [
     { slug: 'computer-repair', label: 'Ремонт компьютеров и ноутбуков' },
+  ],
+  'skolko-stoit-kompyuternaya-pomoshch-na-domu': [
+    { slug: 'home-computer-help', label: 'Компьютерная помощь на дому' },
+    { slug: 'computer-repair', label: 'Ремонт компьютеров и ноутбуков' },
+    { slug: 'wifi-network', label: 'Настройка Wi-Fi и домашней сети' },
+    { slug: 'data-recovery', label: 'Восстановление данных' },
+    { slug: 'software-setup', label: 'Установка и настройка ПО' },
   ],
 };
 
@@ -255,6 +270,31 @@ export const articleCtas: Record<string, ArticleCta> = {
         tone: 'secondary',
         icon: 'arrow-right',
         href: '/services/computer-repair/',
+      },
+    ],
+  },
+  'skolko-stoit-kompyuternaya-pomoshch-na-domu': {
+    eyebrow: 'Компьютерная помощь на дому',
+    title: 'Назовём точную цену до начала ремонта',
+    text: 'Опишите, что происходит с техникой и в каком вы районе, — согласуем время выезда и скажем, сколько будет стоить работа. По Екатеринбургу выезд возможен в день обращения.',
+    actions: [
+      {
+        label: 'Написать в Telegram',
+        tone: 'tg',
+        icon: 'telegram',
+        telegram: true,
+      },
+      {
+        label: 'Позвонить',
+        tone: 'secondary',
+        icon: 'phone',
+        phone: true,
+      },
+      {
+        label: 'Компьютерная помощь на дому',
+        tone: 'secondary',
+        icon: 'arrow-right',
+        href: '/services/home-computer-help/',
       },
     ],
   },
