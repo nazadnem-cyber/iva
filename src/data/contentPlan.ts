@@ -36,14 +36,6 @@ export const planPrinciples = [
 export const plannedTopics: PlannedTopic[] = [
   {
     direction: 'it',
-    title: 'Сколько стоит компьютерная помощь на дому и из чего складывается цена',
-    description:
-      'Что входит в выезд и диагностику, почему итог зависит от задачи и в каких случаях ремонт не нужен.',
-    audience: 'Частным клиентам',
-    serviceSlug: 'home-computer-help',
-  },
-  {
-    direction: 'it',
     title: 'Wi-Fi в квартире и офисе: когда одной точки мало',
     description:
       'Почему сигнал пропадает в дальней комнате, чем отличаются роутер и mesh-система и что проверить до покупки нового оборудования.',
